@@ -1385,11 +1385,6 @@
       }
 
       qYesBtn.addEventListener("click", answerQuestionYes);
-      // Also handle pointerup in case click is swallowed on some mobile browsers
-      qYesBtn.addEventListener("pointerup", function (e) {
-        if (e.button != null && e.button !== 0) return;
-        answerQuestionYes(e);
-      });
 
       /* ---- Place ---- */
       const placeNext = document.getElementById("place-next");
