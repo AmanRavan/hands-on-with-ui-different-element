@@ -179,6 +179,11 @@
         "<span class='g-kicker'>Link</span>" +
         "<span class='g-title'>Board games for couples</span>" +
         "<span class='g-desc'>Hive, Jaipur, Patchwork & more.</span>" +
+        "<span class='g-actions'><span>Open ↗</span></span></button>" +
+        "<button type='button' class='admin-game-card' data-href='https://www.reddit.com/r/gamingsuggestions/comments/1kndo91/any_recommendations_of_games_for_couples/'>" +
+        "<span class='g-kicker'>Link</span>" +
+        "<span class='g-title'>Reddit couple game ideas</span>" +
+        "<span class='g-desc'>Local co-op Switch / PC thread.</span>" +
         "<span class='g-actions'><span>Open ↗</span></span></button>"
     );
 
