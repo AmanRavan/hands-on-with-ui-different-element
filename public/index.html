@@ -1429,6 +1429,31 @@
             </div>
           </div>
         </div>
+
+        <!-- Game: What If -->
+        <div id="admin-view-whatif" class="admin-hidden">
+          <button type="button" class="admin-back" id="admin-back-whatif">← Dashboard</button>
+          <div id="wi-play">
+            <p class="rf-round" id="wi-round">Round 1</p>
+            <p class="tq-progress" id="wi-progress">Question 1 of 30</p>
+            <p class="tq-question" id="wi-question">—</p>
+            <textarea id="wi-answer" class="tq-answer" maxlength="600" placeholder="What would you do…?"></textarea>
+            <div class="tq-actions">
+              <button type="button" class="admin-btn" id="wi-save">Save &amp; next</button>
+              <button type="button" class="admin-btn ghost" id="wi-skip">Skip</button>
+              <button type="button" class="admin-btn ghost" id="wi-restart">Restart</button>
+            </div>
+            <p class="admin-stats" style="margin:0;">Silly premise, real values — leave room for “actually, wait…”</p>
+          </div>
+          <div id="wi-done" class="tq-done admin-hidden">
+            <p class="admin-stats" style="margin:0;">What-if done — compare the fun answers.</p>
+            <ul id="wi-summary"></ul>
+            <div class="tq-actions" style="margin-top:0.85rem;">
+              <button type="button" class="admin-btn" id="wi-again">Play again</button>
+              <button type="button" class="admin-btn ghost" id="wi-to-dash">Back to dashboard</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -2484,6 +2509,7 @@
       const viewResponses = document.getElementById("admin-view-responses");
       const viewTwenty = document.getElementById("admin-view-twenty");
       const viewRapid = document.getElementById("admin-view-rapid");
+      const viewWhatIf = document.getElementById("admin-view-whatif");
 
       /* Add more games here later — dashboard renders from this list */
       const ADMIN_GAMES = [
@@ -2504,6 +2530,12 @@
           kicker: "Game",
           title: "Rapid Fire Yes/No",
           desc: "Fast one-syllable answers — then ask why on surprises.",
+        },
+        {
+          id: "whatif",
+          kicker: "Game",
+          title: "What If",
+          desc: "Hypotheticals from absurd to quietly revealing.",
         },
         {
           id: "lovely",
@@ -2589,10 +2621,47 @@
         { round: "Deep", q: "Do you think luck played a part in us?" },
       ];
 
+      /* What If — original prompts; play idea inspired by
+         getaperi.com/blog/what-if-questions-for-couples */
+      const WHAT_IF = [
+        { round: "Fun & absurd", q: "If animals could talk, which one would roast us first?" },
+        { round: "Fun & absurd", q: "If our life were a sitcom, what's the running gag?" },
+        { round: "Fun & absurd", q: "If we opened a tiny shop tomorrow, what do we sell?" },
+        { round: "Fun & absurd", q: "If you could master one useless skill overnight, what is it?" },
+        { round: "Fun & absurd", q: "If gravity took a ten-minute break every day, how do we use it?" },
+        { round: "Money & windfalls", q: "If we got a year's salary as a surprise, what changes first?" },
+        { round: "Money & windfalls", q: "If money weren't a limit for one year, how would we live?" },
+        { round: "Money & windfalls", q: "If we had to live on half our income, what do we protect?" },
+        { round: "Money & windfalls", q: "If a guilt-free splurge fund appeared, what does it quietly buy?" },
+        { round: "Money & windfalls", q: "If we could only keep one paid subscription, which stays?" },
+        { round: "Time travel & do-overs", q: "If you could redo one of our dates, which gets the upgrade?" },
+        { round: "Time travel & do-overs", q: "If you could tell teenage-you one true thing, what do you say?" },
+        { round: "Time travel & do-overs", q: "If you could peek at us five years ahead for ten minutes, what do you check?" },
+        { round: "Time travel & do-overs", q: "If we got a second try at one trip, which trip deserves it?" },
+        { round: "Time travel & do-overs", q: "If you'd met me five years earlier, do you think we'd have clicked?" },
+        { round: "Mostly harmless dilemmas", q: "If you found a thick wallet with no ID, what's your move?" },
+        { round: "Mostly harmless dilemmas", q: "If a tiny lie would spare my feelings on something small, would you?" },
+        { round: "Mostly harmless dilemmas", q: "If we could read each other's minds for one day, do you opt in?" },
+        { round: "Mostly harmless dilemmas", q: "If a cashier overpaid us by a lot, do we go back?" },
+        { round: "Mostly harmless dilemmas", q: "If someone praised you for work a teammate mostly did, do you correct them?" },
+        { round: "Us, other universes", q: "If we'd met at nineteen, who makes the first move?" },
+        { round: "Us, other universes", q: "If we'd been coworkers, how long before something shifts?" },
+        { round: "Us, other universes", q: "If there's a universe where we never met, what do you hope that-you is doing?" },
+        { round: "Us, other universes", q: "If we swapped our usual roles for a month, what would you notice?" },
+        { round: "Us, other universes", q: "If a version of us exists in every universe, what stays the same?" },
+        { round: "Future, hypothetically", q: "If we took a year off together, how do we spend it?" },
+        { round: "Future, hypothetically", q: "If we locked in one thing about our life to never change, what do you lock?" },
+        { round: "Future, hypothetically", q: "If we started one annual tradition this year, what should it be?" },
+        { round: "Future, hypothetically", q: "If we get one impossible adventure this lifetime, which one?" },
+        { round: "Future, hypothetically", q: "If we knew everything would work out, what would we start tomorrow?" },
+      ];
+
       let tqIndex = 0;
       let tqAnswers = [];
       let rfIndex = 0;
       let rfAnswers = [];
+      let wiIndex = 0;
+      let wiAnswers = [];
 
       function adminToken() {
         return sessionStorage.getItem(TOKEN_KEY) || "";
@@ -2616,10 +2685,12 @@
         viewResponses.classList.toggle("admin-hidden", name !== "responses");
         viewTwenty.classList.toggle("admin-hidden", name !== "twenty");
         viewRapid.classList.toggle("admin-hidden", name !== "rapid");
+        viewWhatIf.classList.toggle("admin-hidden", name !== "whatif");
         if (name === "home") adminTitle.textContent = "Dashboard";
         if (name === "responses") adminTitle.textContent = "Date responses";
         if (name === "twenty") adminTitle.textContent = "Twenty Soft Questions";
         if (name === "rapid") adminTitle.textContent = "Rapid Fire Yes/No";
+        if (name === "whatif") adminTitle.textContent = "What If";
       }
 
       function renderGameGrid() {
@@ -2655,6 +2726,9 @@
             } else if (id === "rapid") {
               showAdminView("rapid");
               startRapid();
+            } else if (id === "whatif") {
+              showAdminView("whatif");
+              startWhatIf();
             }
           });
         });
@@ -2933,6 +3007,95 @@
         showAdminView("home");
       });
       document.getElementById("admin-back-rapid").addEventListener("click", function () {
+        showAdminView("home");
+      });
+
+      function wiShowPlay() {
+        document.getElementById("wi-play").classList.remove("admin-hidden");
+        document.getElementById("wi-done").classList.add("admin-hidden");
+      }
+
+      function wiShowDone() {
+        document.getElementById("wi-play").classList.add("admin-hidden");
+        document.getElementById("wi-done").classList.remove("admin-hidden");
+        document.getElementById("wi-summary").innerHTML = wiAnswers
+          .map(function (a) {
+            return (
+              "<li><span class='rf-round' style='display:inline'>" +
+              escapeHtml(a.round) +
+              "</span><br>" +
+              escapeHtml(a.question) +
+              "<br><strong>" +
+              escapeHtml(a.answer) +
+              "</strong></li>"
+            );
+          })
+          .join("");
+      }
+
+      function renderWhatIf() {
+        const item = WHAT_IF[wiIndex];
+        document.getElementById("wi-round").textContent = item.round;
+        document.getElementById("wi-progress").textContent =
+          "Question " + (wiIndex + 1) + " of " + WHAT_IF.length;
+        document.getElementById("wi-question").textContent = item.q;
+        const box = document.getElementById("wi-answer");
+        box.value = "";
+        box.focus();
+      }
+
+      function startWhatIf() {
+        wiIndex = 0;
+        wiAnswers = [];
+        wiShowPlay();
+        renderWhatIf();
+      }
+
+      function advanceWhatIf(answerText) {
+        const item = WHAT_IF[wiIndex];
+        wiAnswers.push({
+          round: item.round,
+          question: item.q,
+          answer: answerText,
+        });
+        wiIndex += 1;
+        if (wiIndex >= WHAT_IF.length) {
+          wiShowDone();
+          fetch("/api/admin/game", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + adminToken(),
+            },
+            body: JSON.stringify({
+              game: "whatif",
+              answers: wiAnswers.map(function (a) {
+                return { question: "[" + a.round + "] " + a.question, answer: a.answer };
+              }),
+            }),
+          }).catch(function () { /* ignore */ });
+          return;
+        }
+        renderWhatIf();
+      }
+
+      document.getElementById("wi-save").addEventListener("click", function () {
+        const raw = String(document.getElementById("wi-answer").value || "").trim();
+        if (!raw) {
+          document.getElementById("wi-answer").focus();
+          return;
+        }
+        advanceWhatIf(raw.slice(0, 600));
+      });
+      document.getElementById("wi-skip").addEventListener("click", function () {
+        advanceWhatIf("(skipped)");
+      });
+      document.getElementById("wi-restart").addEventListener("click", startWhatIf);
+      document.getElementById("wi-again").addEventListener("click", startWhatIf);
+      document.getElementById("wi-to-dash").addEventListener("click", function () {
+        showAdminView("home");
+      });
+      document.getElementById("admin-back-whatif").addEventListener("click", function () {
         showAdminView("home");
       });
 
