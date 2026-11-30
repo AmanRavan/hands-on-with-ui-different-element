@@ -37,9 +37,9 @@ window.COUPLE_GAMES = [
     id: "rather",
     kicker: "Conversation",
     title: "Would You Rather",
-    desc: "Two options — pick one, then say why.",
+    desc: "Two options — tap a side.",
     mode: "rather",
-    tip: "The explanation is the game. Same pick, different reasons = gold.",
+    tip: "Tap A or B. No typing.",
     prompts: [
       { a: "Cabin in the mountains forever", b: "Beach house forever" },
       { a: "Cook together every night", b: "Explore a new restaurant every week" },
@@ -632,9 +632,9 @@ window.COUPLE_GAMES = [
     id: "hot-rather",
     kicker: "Hot & flirty",
     title: "Would You Rather · Spicy",
-    desc: "Flirty dilemmas — pick a side, then say why.",
+    desc: "Flirty dilemmas — tap a side.",
     mode: "rather",
-    tip: "Zero must-do. Opinion only. Build-up friendly.",
+    tip: "Tap A or B. Zero must-do. Opinion only.",
     prompts: [
       { a: "Slow forehead kisses all evening", b: "One long kiss that steals the show" },
       { a: "Flirty texts all day", b: "One intense face-to-face hour" },
@@ -1460,3 +1460,18 @@ window.COUPLE_GAMES = [
     ],
   },
 ];
+
+/* Tap-only catalog: drop every game that needs typing. */
+(function () {
+  const TAP = { yesno: 1, never: 1, mostlikely: 1, rather: 1 };
+  window.COUPLE_GAMES = window.COUPLE_GAMES.filter(function (g) {
+    return !!TAP[g.mode];
+  });
+  window.COUPLE_GAMES.forEach(function (g) {
+    if (g.mode === "rather") {
+      g.desc = (g.desc || "").replace(/\s*—?\s*pick one, then say why\.?/i, " — tap a side.").replace(/\s*—?\s*pick a side, then say why\.?/i, " — tap a side.");
+      if (!/tap/i.test(g.desc)) g.desc = "Two options — tap a side.";
+      g.tip = "Tap A or B. No typing.";
+    }
+  });
+})();

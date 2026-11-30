@@ -1255,7 +1255,8 @@
     } else if (mode === "rather") {
       choice.classList.remove("admin-hidden");
       choice.classList.add("rather-cards");
-      answer.placeholder = "Optional: why?";
+      answer.classList.add("admin-hidden");
+      saveBtn.classList.add("admin-hidden");
       const p = cgPrompts[cgIndex] || {};
       choice.innerHTML =
         "<button type='button' class='rather-card' data-pick='A'>" +
@@ -1266,39 +1267,17 @@
         "<span class='rc-tag'>Option B</span>" +
         escapeHtml(p.b || "B") +
         "</button>";
-    } else if (mode === "knowme") {
-      extraWrap.classList.remove("admin-hidden");
-      document.querySelector("#cg-extra-wrap label").textContent = "Partner's guess";
-      extra.placeholder = "What do you think they'll say?";
-      answer.placeholder = "Real answer";
-    } else if (mode === "mirror") {
-      extraWrap.classList.remove("admin-hidden");
-      document.querySelector("#cg-extra-wrap label").textContent = "Guess for partner";
-      extra.placeholder = "What will they answer?";
-      answer.placeholder = "Your answer";
-    } else if (mode === "rose" || mode === "story" || mode === "log" || mode === "text") {
-      answer.placeholder =
-        mode === "story"
-          ? "Next sentence…"
-          : mode === "log"
-            ? "Log this beat…"
-            : "Your answer…";
     }
-
-    applyDefaultAnswers(mode);
 
     choice.querySelectorAll("[data-pick]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         const pick = btn.getAttribute("data-pick");
         if (mode === "rather") {
-          pendingChoice =
+          const chosen =
             pick === "A"
               ? "A: " + (cgPrompts[cgIndex].a || "")
               : "B: " + (cgPrompts[cgIndex].b || "");
-          choice.querySelectorAll("[data-pick]").forEach(function (b) {
-            b.style.outline = b === btn ? "2px solid var(--accent)" : "";
-            b.style.transform = b === btn ? "translateY(-2px)" : "";
-          });
+          advanceCoupleGame(chosen);
           return;
         }
         advanceCoupleGame(pick);
