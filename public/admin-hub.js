@@ -3,9 +3,12 @@
  */
 (function () {
   const TOKEN_KEY = "date_admin_token";
+  const FS_KEY = "date_admin_fs";
   const overlay = document.getElementById("admin-overlay");
   if (!overlay) return;
 
+  const adminSheet = overlay.querySelector(".admin-sheet");
+  const adminFsBtn = document.getElementById("admin-fs");
   const adminLogin = document.getElementById("admin-login");
   const adminDash = document.getElementById("admin-dash");
   const adminErr = document.getElementById("admin-err");
@@ -200,9 +203,52 @@
     });
   }
 
+  function isFsPreferred() {
+    return sessionStorage.getItem(FS_KEY) === "1";
+  }
+
+  function syncFsButton() {
+    const on = overlay.classList.contains("is-fs");
+    if (!adminFsBtn) return;
+    adminFsBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    adminFsBtn.textContent = on ? "Exit full" : "Full screen";
+  }
+
+  function setSheetFullscreen(on) {
+    overlay.classList.toggle("is-fs", !!on);
+    sessionStorage.setItem(FS_KEY, on ? "1" : "0");
+    syncFsButton();
+    const el = adminSheet || overlay;
+    if (on) {
+      const req =
+        el.requestFullscreen ||
+        el.webkitRequestFullscreen ||
+        el.msRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(el);
+          if (p && p.catch) p.catch(function () {});
+        } catch (e) { /* ignore */ }
+      }
+    } else if (document.fullscreenElement || document.webkitFullscreenElement) {
+      const exit =
+        document.exitFullscreen ||
+        document.webkitExitFullscreen ||
+        document.msExitFullscreen;
+      if (exit) {
+        try {
+          const p = exit.call(document);
+          if (p && p.catch) p.catch(function () {});
+        } catch (e) { /* ignore */ }
+      }
+    }
+  }
+
   function openAdmin() {
     overlay.classList.add("open");
     overlay.setAttribute("aria-hidden", "false");
+    if (isFsPreferred()) setSheetFullscreen(true);
+    else syncFsButton();
     if (adminToken()) {
       showAdminDash(true);
       showAdminView("home");
@@ -217,6 +263,7 @@
   }
 
   function closeAdmin() {
+    setSheetFullscreen(false);
     overlay.classList.remove("open");
     overlay.setAttribute("aria-hidden", "true");
   }
@@ -637,11 +684,24 @@
 
   document.getElementById("admin-fab").addEventListener("click", openAdmin);
   document.getElementById("admin-close").addEventListener("click", closeAdmin);
+  if (adminFsBtn) {
+    adminFsBtn.addEventListener("click", function () {
+      setSheetFullscreen(!overlay.classList.contains("is-fs"));
+    });
+  }
+  document.addEventListener("fullscreenchange", syncFsButton);
+  document.addEventListener("webkitfullscreenchange", syncFsButton);
   overlay.addEventListener("click", function (e) {
-    if (e.target === overlay) closeAdmin();
+    if (e.target === overlay && !overlay.classList.contains("is-fs")) closeAdmin();
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && overlay.classList.contains("open")) closeAdmin();
+    if (e.key === "Escape" && overlay.classList.contains("open")) {
+      if (overlay.classList.contains("is-fs")) {
+        setSheetFullscreen(false);
+        return;
+      }
+      closeAdmin();
+    }
   });
   document.getElementById("admin-login-btn").addEventListener("click", adminSignIn);
   document.getElementById("admin-pin").addEventListener("keydown", function (e) {
