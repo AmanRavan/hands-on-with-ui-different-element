@@ -29,6 +29,68 @@
   let cgAnswers = [];
   let cgPrompts = [];
   let pendingChoice = "";
+  let cgStreak = 0;
+  let cgBestStreak = 0;
+
+  const CELEBRATE_EMOJI = ["🎉", "💕", "✨", "💖", "🌸", "⭐", "🥰", "💫", "🎈", "💗"];
+
+  function artFor(g) {
+    const gv = window.gameVisual;
+    if (gv) {
+      return {
+        emoji: gv.emojiFor(g),
+        style: gv.artStyleFor(g),
+      };
+    }
+    return { emoji: "✨", style: "background:linear-gradient(145deg,#fce7f3,#fbcfe8);" };
+  }
+
+  function cardShell(emoji, artStyle, bodyHtml, attrs) {
+    return (
+      "<button type='button' class='admin-game-card' " +
+      (attrs || "") +
+      ">" +
+      "<div class='g-art' style='" +
+      escapeHtml(artStyle) +
+      "'>" +
+      emoji +
+      "</div>" +
+      "<div class='g-body'>" +
+      bodyHtml +
+      "</div></button>"
+    );
+  }
+
+  function fireBurst() {
+    const old = document.querySelector(".cg-burst");
+    if (old) old.remove();
+    const layer = document.createElement("div");
+    layer.className = "cg-burst";
+    const n = 18;
+    for (let i = 0; i < n; i += 1) {
+      const span = document.createElement("span");
+      span.textContent = CELEBRATE_EMOJI[i % CELEBRATE_EMOJI.length];
+      span.style.left = Math.random() * 100 + "%";
+      span.style.animationDelay = Math.random() * 0.55 + "s";
+      span.style.fontSize = 1.1 + Math.random() * 0.9 + "rem";
+      layer.appendChild(span);
+    }
+    document.body.appendChild(layer);
+    setTimeout(function () {
+      layer.remove();
+    }, 2200);
+  }
+
+  function shuffleArray(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = a[i];
+      a[i] = a[j];
+      a[j] = t;
+    }
+    return a;
+  }
 
   function adminToken() {
     return sessionStorage.getItem(TOKEN_KEY) || "";
@@ -79,10 +141,8 @@
   }
 
   function gameCardHtml(g) {
-    return (
-      "<button type='button' class='admin-game-card' data-game='" +
-      escapeHtml(g.id) +
-      "' data-action='play'>" +
+    const art = artFor(g);
+    const body =
       "<span class='g-kicker'>" +
       escapeHtml(g.kicker) +
       "</span>" +
@@ -95,8 +155,52 @@
       "<span class='g-actions'>" +
       "<span data-action='play'>Play</span>" +
       "<span data-action='responses'>Responses</span>" +
-      "</span></button>"
+      "</span>";
+    return cardShell(
+      art.emoji,
+      art.style,
+      body,
+      "data-game='" + escapeHtml(g.id) + "' data-action='play'"
     );
+  }
+
+  function toolCardHtml(emoji, hue, kicker, title, desc, actionLabel, attrs) {
+    const style =
+      "background:linear-gradient(145deg,hsl(" +
+      hue +
+      " 70% 92%),hsl(" +
+      ((hue + 40) % 360) +
+      " 65% 84%));";
+    const body =
+      "<span class='g-kicker'>" +
+      escapeHtml(kicker) +
+      "</span>" +
+      "<span class='g-title'>" +
+      escapeHtml(title) +
+      "</span>" +
+      "<span class='g-desc'>" +
+      desc +
+      "</span>" +
+      "<span class='g-actions'><span>" +
+      escapeHtml(actionLabel) +
+      "</span></span>";
+    return cardShell(emoji, style, body, attrs);
+  }
+
+  function kickerEmoji(kicker) {
+    const map = {
+      Conversation: "💬",
+      Guessing: "🎯",
+      "Date night": "🌙",
+      "Text / online": "📱",
+      "Quiet night": "🕯️",
+      "Truth or Dare": "🎲",
+      "Hot & flirty": "🔥",
+      "Intimate play": "💞",
+      "Board night": "♟️",
+      "Couch co-op": "🎮",
+    };
+    return map[kicker] || "✨";
   }
 
   function appendGamesByKicker(sections, list) {
@@ -105,7 +209,11 @@
       if (g.kicker !== lastKick) {
         lastKick = g.kicker;
         sections.push(
-          '<p class="admin-game-section">' + escapeHtml(lastKick) + "</p>"
+          '<p class="admin-game-section">' +
+            kickerEmoji(lastKick) +
+            " " +
+            escapeHtml(lastKick) +
+            "</p>"
         );
       }
       sections.push(gameCardHtml(g));
@@ -125,7 +233,7 @@
     // Just-select (tap) games first
     if (quick.length) {
       sections.push(
-        '<p class="admin-game-section">Just select · tap to answer</p>'
+        '<p class="admin-game-section">⚡ Just select · tap to answer</p>'
       );
       quick.forEach(function (g) {
         sections.push(gameCardHtml(g));
@@ -136,55 +244,91 @@
 
     sections.push(
       '<p class="admin-game-section">Tools</p>' +
-        "<button type='button' class='admin-game-card' data-tool='dates'>" +
-        "<span class='g-kicker'>Tool</span>" +
-        "<span class='g-title'>Unlock dates</span>" +
-        "<span class='g-desc'>Open any Dec day early with admin PIN login.</span>" +
-        "<span class='g-actions'><span>Manage</span></span></button>" +
-        "<button type='button' class='admin-game-card' data-tool='responses'>" +
-        "<span class='g-kicker'>Tool</span>" +
-        "<span class='g-title'>Date responses</span>" +
-        "<span class='g-desc'>Answers from the Dec date flow.</span>" +
-        "<span class='g-actions'><span>Open</span></span></button>"
+        toolCardHtml(
+          "🗓️",
+          200,
+          "Tool",
+          "Unlock dates",
+          "Open any Dec day early with admin PIN login.",
+          "Manage",
+          "data-tool='dates'"
+        ) +
+        toolCardHtml(
+          "💌",
+          340,
+          "Tool",
+          "Date responses",
+          "Answers from the Dec date flow.",
+          "Open",
+          "data-tool='responses'"
+        )
     );
 
     sections.push(
       '<p class="admin-game-section">Links</p>' +
-        "<button type='button' class='admin-game-card' data-href='https://trylovely.app/'>" +
-        "<span class='g-kicker'>Link</span>" +
-        "<span class='g-title'>Lovely couple games</span>" +
-        "<span class='g-desc'>Open trylovely.app in a new tab.</span>" +
-        "<span class='g-actions'><span>Open ↗</span></span></button>" +
-        "<button type='button' class='admin-game-card' data-href='https://getaperi.com/blog/couple-games'>" +
-        "<span class='g-kicker'>Link</span>" +
-        "<span class='g-title'>Aperi couple games</span>" +
-        "<span class='g-desc'>Source list of the 21 games.</span>" +
-        "<span class='g-actions'><span>Open ↗</span></span></button>" +
-        "<button type='button' class='admin-game-card' data-href='https://lovebae.app/blog/hot-couple-games'>" +
-        "<span class='g-kicker'>Link</span>" +
-        "<span class='g-title'>Lovebae hot games</span>" +
-        "<span class='g-desc'>Hot & flirty list inspiration.</span>" +
-        "<span class='g-actions'><span>Open ↗</span></span></button>" +
-        "<button type='button' class='admin-game-card' data-href='https://www.theknot.com/content/truth-or-dare-for-couples'>" +
-        "<span class='g-kicker'>Link</span>" +
-        "<span class='g-title'>The Knot Truth or Dare</span>" +
-        "<span class='g-desc'>Couples ToD ideas & moods.</span>" +
-        "<span class='g-actions'><span>Open ↗</span></span></button>" +
-        "<button type='button' class='admin-game-card' data-href='https://www.alcovo.co.uk/blog/30-intimate-games-for-couples-to-play'>" +
-        "<span class='g-kicker'>Link</span>" +
-        "<span class='g-title'>al Covo intimate games</span>" +
-        "<span class='g-desc'>30 intimate game ideas list.</span>" +
-        "<span class='g-actions'><span>Open ↗</span></span></button>" +
-        "<button type='button' class='admin-game-card' data-href='https://www.lowkeycoffeesnobs.com/best-board-games-for-couples/'>" +
-        "<span class='g-kicker'>Link</span>" +
-        "<span class='g-title'>Board games for couples</span>" +
-        "<span class='g-desc'>Hive, Jaipur, Patchwork & more.</span>" +
-        "<span class='g-actions'><span>Open ↗</span></span></button>" +
-        "<button type='button' class='admin-game-card' data-href='https://www.reddit.com/r/gamingsuggestions/comments/1kndo91/any_recommendations_of_games_for_couples/'>" +
-        "<span class='g-kicker'>Link</span>" +
-        "<span class='g-title'>Reddit couple game ideas</span>" +
-        "<span class='g-desc'>Local co-op Switch / PC thread.</span>" +
-        "<span class='g-actions'><span>Open ↗</span></span></button>"
+        toolCardHtml(
+          "💜",
+          280,
+          "Link",
+          "Lovely couple games",
+          "Open trylovely.app in a new tab.",
+          "Open ↗",
+          "data-href='https://trylovely.app/'"
+        ) +
+        toolCardHtml(
+          "📋",
+          190,
+          "Link",
+          "Aperi couple games",
+          "Source list of the 21 games.",
+          "Open ↗",
+          "data-href='https://getaperi.com/blog/couple-games'"
+        ) +
+        toolCardHtml(
+          "🔥",
+          350,
+          "Link",
+          "Lovebae hot games",
+          "Hot & flirty list inspiration.",
+          "Open ↗",
+          "data-href='https://lovebae.app/blog/hot-couple-games'"
+        ) +
+        toolCardHtml(
+          "🎲",
+          15,
+          "Link",
+          "The Knot Truth or Dare",
+          "Couples ToD ideas & moods.",
+          "Open ↗",
+          "data-href='https://www.theknot.com/content/truth-or-dare-for-couples'"
+        ) +
+        toolCardHtml(
+          "💞",
+          320,
+          "Link",
+          "al Covo intimate games",
+          "30 intimate game ideas list.",
+          "Open ↗",
+          "data-href='https://www.alcovo.co.uk/blog/30-intimate-games-for-couples-to-play'"
+        ) +
+        toolCardHtml(
+          "♟️",
+          150,
+          "Link",
+          "Board games for couples",
+          "Hive, Jaipur, Patchwork & more.",
+          "Open ↗",
+          "data-href='https://www.lowkeycoffeesnobs.com/best-board-games-for-couples/'"
+        ) +
+        toolCardHtml(
+          "🎮",
+          250,
+          "Link",
+          "Reddit couple game ideas",
+          "Local co-op Switch / PC thread.",
+          "Open ↗",
+          "data-href='https://www.reddit.com/r/gamingsuggestions/comments/1kndo91/any_recommendations_of_games_for_couples/'"
+        )
     );
 
     grid.innerHTML = sections.join("");
@@ -470,8 +614,11 @@
   }
 
   function questionLabel(p) {
-    if (p.a && p.b) return p.a + "  OR  " + p.b;
-    return p.q || "—";
+    if (p && p.a && p.b) {
+      if (activeGame && activeGame.mode === "rather") return "Would you rather…";
+      return p.a + "  OR  " + p.b;
+    }
+    return (p && p.q) || "—";
   }
 
   function cgShowPlay() {
@@ -482,6 +629,25 @@
   function cgShowDone() {
     document.getElementById("cg-play").classList.add("admin-hidden");
     document.getElementById("cg-done").classList.remove("admin-hidden");
+    const art = artFor(activeGame || {});
+    const doneEmoji = document.getElementById("cg-done-emoji");
+    if (doneEmoji) doneEmoji.textContent = art.emoji || "🎉";
+    const doneHero = document.getElementById("cg-done-hero");
+    if (doneHero) doneHero.style.cssText = art.style + "margin-bottom:0.75rem;";
+    const answered = cgAnswers.filter(function (a) {
+      return a.answer !== "(skipped)";
+    }).length;
+    const msg = document.getElementById("cg-done-msg");
+    if (msg) {
+      msg.textContent =
+        "Session saved — " +
+        answered +
+        " of " +
+        cgAnswers.length +
+        " answered" +
+        (cgBestStreak > 1 ? " · best streak " + cgBestStreak : "") +
+        ".";
+    }
     document.getElementById("cg-summary").innerHTML = cgAnswers
       .map(function (a) {
         return (
@@ -493,6 +659,7 @@
         );
       })
       .join("");
+    fireBurst();
   }
 
   function setupModeUI(mode) {
@@ -504,6 +671,7 @@
     pendingChoice = "";
     choice.innerHTML = "";
     choice.classList.add("admin-hidden");
+    choice.classList.remove("rather-cards");
     extraWrap.classList.add("admin-hidden");
     answer.classList.remove("admin-hidden");
     saveBtn.classList.remove("admin-hidden");
@@ -515,33 +683,36 @@
       answer.classList.add("admin-hidden");
       saveBtn.classList.add("admin-hidden");
       choice.innerHTML =
-        "<button type='button' class='admin-btn' data-pick='Yes'>Yes</button>" +
-        "<button type='button' class='admin-btn rf-no' data-pick='No'>No</button>";
+        "<button type='button' class='admin-btn' data-pick='Yes'>Yes 💚</button>" +
+        "<button type='button' class='admin-btn rf-no' data-pick='No'>No 🙈</button>";
     } else if (mode === "never") {
       choice.classList.remove("admin-hidden");
       answer.classList.add("admin-hidden");
       saveBtn.classList.add("admin-hidden");
       choice.innerHTML =
-        "<button type='button' class='admin-btn' data-pick='I have'>I have</button>" +
-        "<button type='button' class='admin-btn rf-no' data-pick='Never'>Never</button>";
+        "<button type='button' class='admin-btn' data-pick='I have'>I have 🙋</button>" +
+        "<button type='button' class='admin-btn rf-no' data-pick='Never'>Never 🙅</button>";
     } else if (mode === "mostlikely") {
       choice.classList.remove("admin-hidden");
       answer.classList.add("admin-hidden");
       saveBtn.classList.add("admin-hidden");
       choice.innerHTML =
-        "<button type='button' class='admin-btn' data-pick='Me'>Me</button>" +
-        "<button type='button' class='admin-btn' data-pick='You'>You</button>" +
-        "<button type='button' class='admin-btn rf-no' data-pick='Both'>Both</button>";
+        "<button type='button' class='admin-btn' data-pick='Me'>Me 🙋</button>" +
+        "<button type='button' class='admin-btn' data-pick='You'>You 👉</button>" +
+        "<button type='button' class='admin-btn rf-no' data-pick='Both'>Both 💑</button>";
     } else if (mode === "rather") {
       choice.classList.remove("admin-hidden");
+      choice.classList.add("rather-cards");
       answer.placeholder = "Optional: why?";
       const p = cgPrompts[cgIndex] || {};
       choice.innerHTML =
-        "<button type='button' class='admin-btn' data-pick='A'>" +
-        escapeHtml((p.a || "A").slice(0, 42)) +
+        "<button type='button' class='rather-card' data-pick='A'>" +
+        "<span class='rc-tag'>Option A</span>" +
+        escapeHtml(p.a || "A") +
         "</button>" +
-        "<button type='button' class='admin-btn rf-no' data-pick='B'>" +
-        escapeHtml((p.b || "B").slice(0, 42)) +
+        "<button type='button' class='rather-card' data-pick='B'>" +
+        "<span class='rc-tag'>Option B</span>" +
+        escapeHtml(p.b || "B") +
         "</button>";
     } else if (mode === "knowme") {
       extraWrap.classList.remove("admin-hidden");
@@ -566,9 +737,13 @@
       btn.addEventListener("click", function () {
         const pick = btn.getAttribute("data-pick");
         if (mode === "rather") {
-          pendingChoice = pick === "A" ? "A: " + (cgPrompts[cgIndex].a || "") : "B: " + (cgPrompts[cgIndex].b || "");
+          pendingChoice =
+            pick === "A"
+              ? "A: " + (cgPrompts[cgIndex].a || "")
+              : "B: " + (cgPrompts[cgIndex].b || "");
           choice.querySelectorAll("[data-pick]").forEach(function (b) {
             b.style.outline = b === btn ? "2px solid var(--accent)" : "";
+            b.style.transform = b === btn ? "translateY(-2px)" : "";
           });
           return;
         }
@@ -577,8 +752,29 @@
     });
   }
 
+  function updateStreakUi() {
+    const el = document.getElementById("cg-streak");
+    if (!el) return;
+    if (cgStreak >= 2) {
+      el.textContent = "🔥 Streak " + cgStreak;
+    } else if (cgBestStreak >= 2) {
+      el.textContent = "Best " + cgBestStreak;
+    } else {
+      el.textContent = "";
+    }
+  }
+
   function renderCouplePrompt() {
     const p = cgPrompts[cgIndex];
+    const art = artFor(activeGame);
+    const hero = document.getElementById("cg-hero");
+    const heroEmoji = document.getElementById("cg-hero-emoji");
+    const bar = document.getElementById("cg-bar");
+    if (hero) hero.style.cssText = art.style;
+    if (heroEmoji) heroEmoji.textContent = art.emoji;
+    const pct = Math.round((cgIndex / Math.max(cgPrompts.length, 1)) * 100);
+    if (bar) bar.style.width = pct + "%";
+
     const roundEl = document.getElementById("cg-round");
     if (p && p.round) {
       roundEl.textContent = p.round;
@@ -589,7 +785,15 @@
     }
     document.getElementById("cg-progress").textContent =
       "Question " + (cgIndex + 1) + " of " + cgPrompts.length;
-    document.getElementById("cg-question").textContent = questionLabel(p);
+    const qEl = document.getElementById("cg-question");
+    qEl.textContent = questionLabel(p);
+    const wrap = document.getElementById("cg-q-wrap");
+    if (wrap) {
+      wrap.classList.remove("pop");
+      void wrap.offsetWidth;
+      wrap.classList.add("pop");
+    }
+    updateStreakUi();
     document.getElementById("cg-tip").textContent = activeGame.tip || "";
     setupModeUI(activeGame.mode);
     const ans = document.getElementById("cg-answer");
@@ -600,7 +804,12 @@
     activeGame = game;
     cgIndex = 0;
     cgAnswers = [];
+    cgStreak = 0;
+    cgBestStreak = 0;
     cgPrompts = promptListFor(game);
+    if (!game.daily && cgPrompts.length > 1) {
+      cgPrompts = shuffleArray(cgPrompts);
+    }
     cgShowPlay();
     renderCouplePrompt();
   }
@@ -609,9 +818,19 @@
     const p = cgPrompts[cgIndex];
     let q = questionLabel(p);
     if (p && p.round) q = "[" + p.round + "] " + q;
-    cgAnswers.push({ question: q, answer: String(answerText).slice(0, 800) });
+    const text = String(answerText).slice(0, 800);
+    cgAnswers.push({ question: q, answer: text });
+    if (text === "(skipped)") {
+      cgStreak = 0;
+    } else {
+      cgStreak += 1;
+      if (cgStreak > cgBestStreak) cgBestStreak = cgStreak;
+      if (cgStreak > 0 && cgStreak % 5 === 0) fireBurst();
+    }
     cgIndex += 1;
     if (cgIndex >= cgPrompts.length) {
+      const bar = document.getElementById("cg-bar");
+      if (bar) bar.style.width = "100%";
       cgShowDone();
       fetch("/api/admin/game", {
         method: "POST",
@@ -668,6 +887,17 @@
   document.getElementById("cg-skip").addEventListener("click", function () {
     advanceCoupleGame("(skipped)");
   });
+  const shuffleBtn = document.getElementById("cg-shuffle");
+  if (shuffleBtn) {
+    shuffleBtn.addEventListener("click", function () {
+      if (!activeGame || activeGame.daily) return;
+      const remaining = cgPrompts.slice(cgIndex);
+      if (remaining.length < 2) return;
+      const shuffled = shuffleArray(remaining);
+      cgPrompts = cgPrompts.slice(0, cgIndex).concat(shuffled);
+      renderCouplePrompt();
+    });
+  }
   document.getElementById("cg-restart").addEventListener("click", function () {
     if (activeGame) startCoupleGame(activeGame);
   });
@@ -732,28 +962,22 @@
             ? "Open by schedule"
             : "Locked";
         const code = codes[day] || "—";
-        return (
-          "<button type='button' class='admin-game-card' data-unlock-day='" +
-          day +
-          "'>" +
-          "<span class='g-kicker'>" +
-          escapeHtml(status) +
-          "</span>" +
-          "<span class='g-title'>" +
-          escapeHtml(labels[day] || "Dec " + day) +
-          "</span>" +
-          "<span class='g-desc'>Key: <strong>" +
-          escapeHtml(code) +
-          "</strong><br>" +
-          (forced
-            ? "Tap to lock again on all devices."
-            : open
-              ? "Already open on schedule."
-              : "Tap to unlock everywhere (or share the key).") +
-          "</span>" +
-          "<span class='g-actions'><span>" +
-          (forced ? "Lock" : open ? "Open" : "Unlock") +
-          "</span></span></button>"
+        const hue = 320 + ((day - 6) * 18) % 60;
+        return toolCardHtml(
+          forced ? "🔓" : open ? "☀️" : "🔒",
+          hue,
+          status,
+          labels[day] || "Dec " + day,
+          "Key: <strong>" +
+            escapeHtml(code) +
+            "</strong><br>" +
+            (forced
+              ? "Tap to lock again on all devices."
+              : open
+                ? "Already open on schedule."
+                : "Tap to unlock everywhere (or share the key)."),
+          forced ? "Lock" : open ? "Open" : "Unlock",
+          "data-unlock-day='" + day + "'"
         );
       })
       .join("");

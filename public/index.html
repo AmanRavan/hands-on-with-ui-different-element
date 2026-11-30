@@ -1056,15 +1056,40 @@
       border: 1.5px solid color-mix(in srgb, var(--ink) 12%, transparent);
       background: var(--panel);
       color: var(--ink);
-      padding: 1rem 0.95rem;
+      padding: 0;
+      overflow: hidden;
       cursor: pointer;
       transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      display: flex;
+      flex-direction: column;
     }
 
     .admin-game-card:hover:not(:disabled) {
-      transform: translateY(-2px);
+      transform: translateY(-3px) scale(1.01);
       border-color: var(--accent);
-      box-shadow: 0 10px 22px color-mix(in srgb, var(--accent) 16%, transparent);
+      box-shadow: 0 12px 26px color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+
+    .admin-game-card .g-art {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 4.6rem;
+      font-size: 2.35rem;
+      line-height: 1;
+      position: relative;
+    }
+
+    .admin-game-card .g-art::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.45), transparent 55%);
+      pointer-events: none;
+    }
+
+    .admin-game-card .g-body {
+      padding: 0.75rem 0.9rem 0.95rem;
     }
 
     .admin-game-card:disabled {
@@ -1133,6 +1158,138 @@
 
     #cg-extra-wrap label {
       margin-top: 0.35rem;
+    }
+
+    .cg-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.55rem;
+      margin: 0.35rem 0 0.85rem;
+      padding: 1rem 0.75rem 0.85rem;
+      border-radius: 1.1rem;
+      position: relative;
+      overflow: hidden;
+      animation: rise 0.35s ease both;
+    }
+
+    .cg-hero-emoji {
+      font-size: clamp(2.8rem, 12vw, 3.6rem);
+      line-height: 1;
+      filter: drop-shadow(0 8px 16px rgba(0,0,0,0.12));
+      animation: yesIdle 2.8s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    .cg-bar-wrap {
+      width: 100%;
+      height: 0.45rem;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--ink) 10%, transparent);
+      overflow: hidden;
+    }
+
+    .cg-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--yes), var(--accent));
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cg-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.35rem;
+    }
+
+    .cg-streak {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      min-height: 1em;
+    }
+
+    .cg-question-wrap {
+      position: relative;
+    }
+
+    .cg-question-wrap.pop .tq-question {
+      animation: rise 0.35s ease both;
+    }
+
+    .rf-yesno.rather-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+
+    .rf-yesno.rather-cards .rather-card {
+      min-height: 5.5rem;
+      border-radius: 1rem;
+      border: 1.5px solid color-mix(in srgb, var(--ink) 12%, transparent);
+      background: var(--panel);
+      padding: 0.85rem 0.75rem;
+      font: inherit;
+      font-weight: 650;
+      font-size: 0.95rem;
+      line-height: 1.35;
+      text-align: left;
+      cursor: pointer;
+      color: var(--ink);
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .rf-yesno.rather-cards .rather-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 10px 20px color-mix(in srgb, var(--accent) 16%, transparent);
+    }
+
+    .rf-yesno.rather-cards .rather-card .rc-tag {
+      display: block;
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .cg-burst {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      overflow: hidden;
+    }
+
+    .cg-burst span {
+      position: absolute;
+      top: -2rem;
+      font-size: 1.4rem;
+      animation: cgFall 1.6s ease-in forwards;
+    }
+
+    @keyframes cgFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+      15% { opacity: 1; }
+      100% { transform: translateY(105vh) rotate(240deg); opacity: 0; }
+    }
+
+    @media (max-width: 560px) {
+      .rf-yesno.rather-cards {
+        grid-template-columns: 1fr;
+      }
+
+      .admin-game-card .g-art {
+        height: 3.8rem;
+        font-size: 2rem;
+      }
     }
 
     .tq-progress {
@@ -1634,9 +1791,18 @@
         <div id="admin-view-game" class="admin-hidden">
           <button type="button" class="admin-back" id="admin-back-game">← Dashboard</button>
           <div id="cg-play">
-            <p class="rf-round" id="cg-round"></p>
+            <div class="cg-hero" id="cg-hero">
+              <div class="cg-hero-emoji" id="cg-hero-emoji">✨</div>
+              <div class="cg-bar-wrap" aria-hidden="true"><div class="cg-bar" id="cg-bar"></div></div>
+            </div>
+            <div class="cg-meta-row">
+              <p class="rf-round" id="cg-round" style="margin:0;"></p>
+              <p class="cg-streak" id="cg-streak"></p>
+            </div>
             <p class="tq-progress" id="cg-progress">Question 1</p>
-            <p class="tq-question" id="cg-question">—</p>
+            <div class="cg-question-wrap" id="cg-q-wrap">
+              <p class="tq-question" id="cg-question">—</p>
+            </div>
             <div id="cg-choice-row" class="rf-yesno admin-hidden"></div>
             <div id="cg-extra-wrap" class="admin-hidden">
               <label for="cg-extra">Extra</label>
@@ -1646,13 +1812,17 @@
             <div class="tq-actions">
               <button type="button" class="admin-btn" id="cg-save">Save &amp; next</button>
               <button type="button" class="admin-btn ghost" id="cg-skip">Skip</button>
+              <button type="button" class="admin-btn ghost" id="cg-shuffle">Shuffle</button>
               <button type="button" class="admin-btn ghost" id="cg-restart">Restart</button>
               <button type="button" class="admin-btn ghost" id="cg-view-resp">Responses</button>
             </div>
             <p class="admin-stats" id="cg-tip" style="margin:0;"></p>
           </div>
           <div id="cg-done" class="tq-done admin-hidden">
-            <p class="admin-stats" style="margin:0;">Session saved.</p>
+            <div class="cg-hero" id="cg-done-hero" style="margin-bottom:0.75rem;">
+              <div class="cg-hero-emoji" id="cg-done-emoji">🎉</div>
+            </div>
+            <p class="admin-stats" id="cg-done-msg" style="margin:0;">Session saved — nice round.</p>
             <ul id="cg-summary"></ul>
             <div class="tq-actions" style="margin-top:0.85rem;">
               <button type="button" class="admin-btn" id="cg-again">Play again</button>
@@ -2875,6 +3045,7 @@
     })();
   </script>
   <script src="/couple-games-data.js"></script>
+  <script src="/game-visuals.js"></script>
   <script src="/admin-hub.js"></script>
 </body>
 </html>
