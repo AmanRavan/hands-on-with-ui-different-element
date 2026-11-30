@@ -1,0 +1,10 @@
+{
+  "name": "hands-on-with-ui-different-element",
+  "private": true,
+  "scripts": {
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.86.0"
+  }
+}

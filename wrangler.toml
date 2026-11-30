@@ -8,3 +8,7 @@ workers_dev = true
 directory = "."
 html_handling = "auto-trailing-slash"
 not_found_handling = "404-page"
+
+# Used when Cloudflare Workers Builds / Git is connected in the dashboard
+[build]
+command = ""
