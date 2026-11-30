@@ -174,6 +174,11 @@
         "<span class='g-kicker'>Link</span>" +
         "<span class='g-title'>al Covo intimate games</span>" +
         "<span class='g-desc'>30 intimate game ideas list.</span>" +
+        "<span class='g-actions'><span>Open ↗</span></span></button>" +
+        "<button type='button' class='admin-game-card' data-href='https://www.lowkeycoffeesnobs.com/best-board-games-for-couples/'>" +
+        "<span class='g-kicker'>Link</span>" +
+        "<span class='g-title'>Board games for couples</span>" +
+        "<span class='g-desc'>Hive, Jaipur, Patchwork & more.</span>" +
         "<span class='g-actions'><span>Open ↗</span></span></button>"
     );
 
