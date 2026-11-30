@@ -117,6 +117,11 @@
         "<span class='g-kicker'>Link</span>" +
         "<span class='g-title'>Lovebae hot games</span>" +
         "<span class='g-desc'>Hot & flirty list inspiration.</span>" +
+        "<span class='g-actions'><span>Open ↗</span></span></button>" +
+        "<button type='button' class='admin-game-card' data-href='https://www.theknot.com/content/truth-or-dare-for-couples'>" +
+        "<span class='g-kicker'>Link</span>" +
+        "<span class='g-title'>The Knot Truth or Dare</span>" +
+        "<span class='g-desc'>Couples ToD ideas & moods.</span>" +
         "<span class='g-actions'><span>Open ↗</span></span></button>"
     );
 
