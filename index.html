@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A little date?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root,
+    [data-theme="blush"] {
+      --bg1: #fff0f3;
+      --bg2: #ffd6e0;
+      --bg3: #f7c8a8;
+      --ink: #2a1a1f;
+      --muted: #6b4a55;
+      --accent: #c45c7a;
+      --accent-soft: #ffb3c6;
+      --yes: #2f6f5e;
+      --yes-ink: #f4fff9;
+      --no: #8a3a4a;
+      --panel: rgba(255, 255, 255, 0.55);
+      --ring: rgba(196, 92, 122, 0.35);
+      --grain: rgba(42, 26, 31, 0.04);
+    }
+
+    [data-theme="ocean"] {
+      --bg1: #e8f4f8;
+      --bg2: #b8dce8;
+      --bg3: #f0d9b5;
+      --ink: #132a33;
+      --muted: #3d5a66;
+      --accent: #1d6f86;
+      --accent-soft: #7ec4d4;
+      --yes: #1a6b5a;
+      --yes-ink: #f2fffb;
+      --no: #8b4a3c;
+      --panel: rgba(255, 255, 255, 0.5);
+      --ring: rgba(29, 111, 134, 0.35);
+      --grain: rgba(19, 42, 51, 0.04);
+    }
+
+    [data-theme="forest"] {
+      --bg1: #eef5e8;
+      --bg2: #c8ddb8;
+      --bg3: #e8d4a8;
+      --ink: #1a2a18;
+      --muted: #4a5e45;
+      --accent: #3d6b3a;
+      --accent-soft: #9bc48f;
+      --yes: #2d5a3d;
+      --yes-ink: #f4fff6;
+      --no: #7a4535;
+      --panel: rgba(255, 255, 255, 0.5);
+      --ring: rgba(61, 107, 58, 0.35);
+      --grain: rgba(26, 42, 24, 0.04);
+    }
+
+    [data-theme="midnight"] {
+      --bg1: #1a1f2e;
+      --bg2: #2a3550;
+      --bg3: #3d2a3a;
+      --ink: #f0ebe3;
+      --muted: #b8a99a;
+      --accent: #e8a87c;
+      --accent-soft: #c47a5a;
+      --yes: #5a9e7e;
+      --yes-ink: #0e1a14;
+      --no: #c46b6b;
+      --panel: rgba(255, 255, 255, 0.08);
+      --ring: rgba(232, 168, 124, 0.4);
+      --grain: rgba(255, 255, 255, 0.03);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+    }
+
+    body {
+      font-family: "Outfit", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse 90% 70% at 10% 0%, var(--bg2), transparent 55%),
+        radial-gradient(ellipse 80% 60% at 100% 100%, var(--bg3), transparent 50%),
+        linear-gradient(160deg, var(--bg1), var(--bg2) 55%, var(--bg3));
+      background-attachment: fixed;
+      overflow-x: hidden;
+      transition: color 0.45s ease, background 0.45s ease;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(var(--grain) 1px, transparent 1px);
+      background-size: 3px 3px;
+      opacity: 0.9;
+      z-index: 0;
+    }
+
+    .palette {
+      position: fixed;
+      top: 1rem;
+      left: 1rem;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      padding: 0.55rem;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+      border-radius: 1rem;
+      animation: fadeSlide 0.7s ease both;
+    }
+
+    .palette span {
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 0.2rem 0.15rem;
+      font-weight: 500;
+    }
+
+    .swatches {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .swatch {
+      width: 1.55rem;
+      height: 1.55rem;
+      border-radius: 50%;
+      border: 2px solid color-mix(in srgb, var(--ink) 15%, transparent);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .swatch:hover,
+    .swatch:focus-visible {
+      transform: scale(1.12);
+      outline: none;
+      box-shadow: 0 0 0 3px var(--ring);
+    }
+
+    .swatch[aria-pressed="true"] {
+      box-shadow: 0 0 0 3px var(--ink);
+    }
+
+    .swatch[data-theme-btn="blush"] { background: linear-gradient(135deg, #ffd6e0, #c45c7a); }
+    .swatch[data-theme-btn="ocean"] { background: linear-gradient(135deg, #b8dce8, #1d6f86); }
+    .swatch[data-theme-btn="forest"] { background: linear-gradient(135deg, #c8ddb8, #3d6b3a); }
+    .swatch[data-theme-btn="midnight"] { background: linear-gradient(135deg, #2a3550, #e8a87c); }
+
+    main {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 5rem 1.25rem 3rem;
+    }
+
+    .stage {
+      width: min(560px, 100%);
+      text-align: center;
+    }
+
+    .brand {
+      font-family: "Fraunces", serif;
+      font-size: clamp(2.6rem, 8vw, 4.2rem);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.85rem;
+      animation: rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .sub {
+      font-size: clamp(1rem, 2.6vw, 1.2rem);
+      color: var(--muted);
+      max-width: 28ch;
+      margin: 0 auto 2.25rem;
+      line-height: 1.55;
+      animation: rise 0.8s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .panel {
+      display: none;
+      animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .choices {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 1.25rem;
+      min-height: 4.5rem;
+      margin-top: 0.5rem;
+      animation: rise 0.8s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 600;
+      padding: 0.85rem 1.85rem;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.25s ease;
+    }
+
+    .btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--ring);
+    }
+
+    .btn-yes {
+      background: var(--yes);
+      color: var(--yes-ink);
+      box-shadow: 0 10px 28px color-mix(in srgb, var(--yes) 30%, transparent);
+    }
+
+    .btn-yes:hover {
+      transform: translateY(-2px) scale(1.03);
+    }
+
+    .btn-no {
+      position: absolute;
+      left: 58%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: color-mix(in srgb, var(--no) 18%, transparent);
+      color: var(--no);
+      border: 1.5px solid color-mix(in srgb, var(--no) 45%, transparent);
+      z-index: 5;
+      transition: left 0.18s ease, top 0.18s ease, transform 0.12s ease;
+      will-change: left, top;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .btn-option {
+      background: var(--panel);
+      color: var(--ink);
+      border: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+      backdrop-filter: blur(8px);
+      min-width: 7.5rem;
+    }
+
+    .btn-option:hover,
+    .btn-option.selected {
+      background: var(--accent);
+      color: var(--yes-ink);
+      border-color: transparent;
+      transform: translateY(-2px);
+    }
+
+    [data-theme="midnight"] .btn-option:hover,
+    [data-theme="midnight"] .btn-option.selected {
+      color: #1a1f2e;
+    }
+
+    .grid-dates {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin: 1.5rem 0 2rem;
+    }
+
+    @media (max-width: 420px) {
+      .grid-dates {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .date-btn {
+      font-family: inherit;
+      padding: 1rem 0.5rem;
+      border-radius: 1rem;
+      border: 1.5px solid color-mix(in srgb, var(--ink) 12%, transparent);
+      background: var(--panel);
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      color: var(--ink);
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .date-btn:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+    }
+
+    .date-btn.selected {
+      background: var(--accent);
+      color: var(--yes-ink);
+      border-color: transparent;
+    }
+
+    [data-theme="midnight"] .date-btn.selected {
+      color: #1a1f2e;
+    }
+
+    .date-btn .dow {
+      display: block;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.75;
+      margin-bottom: 0.25rem;
+    }
+
+    .date-btn .dom {
+      font-family: "Fraunces", serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+    }
+
+    .place-row {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 1.5rem 0 2rem;
+    }
+
+    .hint {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .next-wrap {
+      min-height: 3rem;
+    }
+
+    .btn-next {
+      background: var(--accent);
+      color: var(--yes-ink);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    [data-theme="midnight"] .btn-next {
+      color: #1a1f2e;
+    }
+
+    .btn-next.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .confirm-card {
+      padding: 0.5rem 0 1rem;
+    }
+
+    .confirm-card p {
+      font-size: 1.15rem;
+      line-height: 1.6;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .confirm-card strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .hearts {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .heart {
+      position: absolute;
+      bottom: -2rem;
+      font-size: 1.2rem;
+      opacity: 0;
+      animation: floatHeart 4s ease-in forwards;
+      color: var(--accent);
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateX(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes floatHeart {
+      0% {
+        opacity: 0;
+        transform: translateY(0) scale(0.6) rotate(0deg);
+      }
+      15% {
+        opacity: 0.85;
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-70vh) scale(1.1) rotate(25deg);
+      }
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    .brand.celebrate {
+      animation: pulseSoft 1.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body data-theme="blush">
+  <div class="palette" role="group" aria-label="Color palette">
+    <span>Palette</span>
+    <div class="swatches">
+      <button type="button" class="swatch" data-theme-btn="blush" aria-label="Blush palette" aria-pressed="true" title="Blush"></button>
+      <button type="button" class="swatch" data-theme-btn="ocean" aria-label="Ocean palette" aria-pressed="false" title="Ocean"></button>
+      <button type="button" class="swatch" data-theme-btn="forest" aria-label="Forest palette" aria-pressed="false" title="Forest"></button>
+      <button type="button" class="swatch" data-theme-btn="midnight" aria-label="Midnight palette" aria-pressed="false" title="Midnight"></button>
+    </div>
+  </div>
+
+  <div class="hearts" id="hearts" aria-hidden="true"></div>
+
+  <main>
+    <!-- Step 1: Ask -->
+    <section class="stage panel active" id="step-ask" aria-labelledby="ask-title">
+      <h1 class="brand" id="ask-title">A little date?</h1>
+      <p class="sub">Just you, me, and one evening that doesn’t have to be complicated.</p>
+      <div class="choices" id="choice-area">
+        <button type="button" class="btn btn-yes" id="btn-yes">Yes</button>
+        <button type="button" class="btn btn-no" id="btn-no">No</button>
+      </div>
+    </section>
+
+    <!-- Step 2: Date -->
+    <section class="stage panel" id="step-date" aria-labelledby="date-title" hidden>
+      <h1 class="brand" id="date-title">Pick a day</h1>
+      <p class="sub">Any day from 6–11 Dec 2026 works. Choose what feels right.</p>
+      <p class="hint">December 2026</p>
+      <div class="grid-dates" id="date-grid" role="group" aria-label="Available dates"></div>
+      <div class="next-wrap">
+        <button type="button" class="btn btn-next" id="date-next">Continue</button>
+      </div>
+    </section>
+
+    <!-- Step 3: Place -->
+    <section class="stage panel" id="step-place" aria-labelledby="place-title" hidden>
+      <h1 class="brand" id="place-title">Where to?</h1>
+      <p class="sub">Home cozy, or out somewhere nice — your call.</p>
+      <div class="place-row" role="group" aria-label="Place">
+        <button type="button" class="btn btn-option" data-place="Home" id="place-home">Home</button>
+        <button type="button" class="btn btn-option" data-place="Out" id="place-out">Out</button>
+      </div>
+      <div class="next-wrap">
+        <button type="button" class="btn btn-next" id="place-next">Confirm</button>
+      </div>
+    </section>
+
+    <!-- Step 4: Confirm -->
+    <section class="stage panel" id="step-done" aria-labelledby="done-title" hidden>
+      <h1 class="brand celebrate" id="done-title">It's a date</h1>
+      <div class="confirm-card">
+        <p>See you on <strong id="summary-date">—</strong>.</p>
+        <p>We’ll keep it <strong id="summary-place">—</strong>.</p>
+        <p class="sub" style="margin: 1.5rem auto 0;">I’ll take care of the rest.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const DATES = [
+        { day: 6, dow: "Sun" },
+        { day: 7, dow: "Mon" },
+        { day: 8, dow: "Tue" },
+        { day: 9, dow: "Wed" },
+        { day: 10, dow: "Thu" },
+        { day: 11, dow: "Fri" },
+      ];
+
+      const state = { date: null, place: null };
+
+      const panels = {
+        ask: document.getElementById("step-ask"),
+        date: document.getElementById("step-date"),
+        place: document.getElementById("step-place"),
+        done: document.getElementById("step-done"),
+      };
+
+      function show(name) {
+        Object.entries(panels).forEach(([key, el]) => {
+          const on = key === name;
+          el.classList.toggle("active", on);
+          el.hidden = !on;
+        });
+      }
+
+      /* ---- Palette ---- */
+      document.querySelectorAll("[data-theme-btn]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const theme = btn.getAttribute("data-theme-btn");
+          document.body.setAttribute("data-theme", theme);
+          document.querySelectorAll("[data-theme-btn]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+        });
+      });
+
+      /* ---- Runaway No ---- */
+      const noBtn = document.getElementById("btn-no");
+      const choiceArea = document.getElementById("choice-area");
+      let fleeing = false;
+
+      function moveNoAway(clientX, clientY) {
+        const pad = 16;
+        const btnW = noBtn.offsetWidth;
+        const btnH = noBtn.offsetHeight;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+
+        const rect = noBtn.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = cx - clientX;
+        const dy = cy - clientY;
+        const dist = Math.hypot(dx, dy) || 1;
+
+        const jump = 120 + Math.random() * 80;
+        let nx = cx + (dx / dist) * jump + (Math.random() - 0.5) * 40;
+        let ny = cy + (dy / dist) * jump + (Math.random() - 0.5) * 40;
+
+        nx = Math.max(pad + btnW / 2, Math.min(vw - pad - btnW / 2, nx));
+        ny = Math.max(pad + btnH / 2, Math.min(vh - pad - btnH / 2, ny));
+
+        // Prefer not sitting on Yes
+        const yes = document.getElementById("btn-yes").getBoundingClientRect();
+        const yesCx = yes.left + yes.width / 2;
+        const yesCy = yes.top + yes.height / 2;
+        if (Math.hypot(nx - yesCx, ny - yesCy) < 90) {
+          nx = Math.min(vw - pad - btnW / 2, yesCx + 140);
+          ny = Math.min(vh - pad - btnH / 2, yesCy + 100);
+        }
+
+        noBtn.style.position = "fixed";
+        noBtn.style.left = nx + "px";
+        noBtn.style.top = ny + "px";
+        noBtn.style.transform = "translate(-50%, -50%)";
+      }
+
+      function shouldFlee(clientX, clientY) {
+        const rect = noBtn.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        return Math.hypot(clientX - cx, clientY - cy) < 110;
+      }
+
+      document.addEventListener("pointermove", (e) => {
+        if (!panels.ask.classList.contains("active")) return;
+        if (shouldFlee(e.clientX, e.clientY)) {
+          fleeing = true;
+          moveNoAway(e.clientX, e.clientY);
+        }
+      });
+
+      noBtn.addEventListener("pointerenter", (e) => {
+        moveNoAway(e.clientX, e.clientY);
+      });
+
+      noBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        moveNoAway(e.clientX || window.innerWidth / 2, e.clientY || window.innerHeight / 2);
+      });
+
+      noBtn.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        const t = e.touches[0];
+        moveNoAway(t.clientX, t.clientY);
+      }, { passive: false });
+
+      /* ---- Yes ---- */
+      document.getElementById("btn-yes").addEventListener("click", () => {
+        spawnHearts(12);
+        show("date");
+      });
+
+      /* ---- Dates ---- */
+      const dateGrid = document.getElementById("date-grid");
+      const dateNext = document.getElementById("date-next");
+
+      DATES.forEach(({ day, dow }) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "date-btn";
+        btn.dataset.day = String(day);
+        btn.innerHTML = `<span class="dow">${dow}</span><span class="dom">${day}</span>`;
+        btn.addEventListener("click", () => {
+          state.date = day;
+          dateGrid.querySelectorAll(".date-btn").forEach((b) => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          dateNext.classList.add("show");
+        });
+        dateGrid.appendChild(btn);
+      });
+
+      dateNext.addEventListener("click", () => {
+        if (!state.date) return;
+        show("place");
+      });
+
+      /* ---- Place ---- */
+      const placeNext = document.getElementById("place-next");
+
+      document.querySelectorAll("[data-place]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.place = btn.getAttribute("data-place");
+          document.querySelectorAll("[data-place]").forEach((b) => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          placeNext.classList.add("show");
+        });
+      });
+
+      placeNext.addEventListener("click", () => {
+        if (!state.place) return;
+        const labels = {
+          6: "Sunday, 6 December 2026",
+          7: "Monday, 7 December 2026",
+          8: "Tuesday, 8 December 2026",
+          9: "Wednesday, 9 December 2026",
+          10: "Thursday, 10 December 2026",
+          11: "Friday, 11 December 2026",
+        };
+        document.getElementById("summary-date").textContent = labels[state.date];
+        document.getElementById("summary-place").textContent =
+          state.place === "Home" ? "at home" : "out";
+        spawnHearts(18);
+        show("done");
+      });
+
+      function spawnHearts(n) {
+        const layer = document.getElementById("hearts");
+        for (let i = 0; i < n; i++) {
+          const h = document.createElement("span");
+          h.className = "heart";
+          h.textContent = "♥";
+          h.style.left = Math.random() * 100 + "%";
+          h.style.fontSize = 0.8 + Math.random() * 1.2 + "rem";
+          h.style.animationDelay = Math.random() * 1.2 + "s";
+          h.style.animationDuration = 3 + Math.random() * 2 + "s";
+          layer.appendChild(h);
+          setTimeout(() => h.remove(), 5500);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
