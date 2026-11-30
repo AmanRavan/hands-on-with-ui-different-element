@@ -691,7 +691,7 @@
   document.getElementById("cg-resp-refresh").addEventListener("click", function () {
     if (activeGame) loadGameResponses(activeGame.id);
   });
-  function renderDateUnlockPanel() {
+  async function renderDateUnlockPanel() {
     const list = document.getElementById("date-unlock-list");
     if (!list) return;
     const api = window.DateUnlock;
@@ -700,6 +700,7 @@
         "<p class='admin-stats'>Date unlock API not ready — refresh the page.</p>";
       return;
     }
+    if (api.sync) await api.sync();
     const labels = {
       6: "Sun 6 Dec",
       7: "Mon 7 Dec",
@@ -709,16 +710,18 @@
       11: "Fri 11 Dec",
       12: "Sat 12 Dec",
     };
+    const codes = api.codes || {};
     list.innerHTML = api.days
       .map(function (day) {
         const forced = api.isForceUnlocked(day);
         const open = api.isDateUnlocked(day);
         const scheduleOpen = open && !forced;
         const status = forced
-          ? "Admin unlocked"
+          ? "Key / admin open"
           : scheduleOpen
             ? "Open by schedule"
             : "Locked";
+        const code = codes[day] || "—";
         return (
           "<button type='button' class='admin-game-card' data-unlock-day='" +
           day +
@@ -729,12 +732,14 @@
           "<span class='g-title'>" +
           escapeHtml(labels[day] || "Dec " + day) +
           "</span>" +
-          "<span class='g-desc'>" +
+          "<span class='g-desc'>Key: <strong>" +
+          escapeHtml(code) +
+          "</strong><br>" +
           (forced
-            ? "Tap to lock again (schedule may still apply)."
+            ? "Tap to lock again on all devices."
             : open
               ? "Already open on schedule."
-              : "Tap to force unlock with admin access.") +
+              : "Tap to unlock everywhere (or share the key).") +
           "</span>" +
           "<span class='g-actions'><span>" +
           (forced ? "Lock" : open ? "Open" : "Unlock") +
@@ -744,11 +749,11 @@
       .join("");
 
     list.querySelectorAll("[data-unlock-day]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
+      btn.addEventListener("click", async function () {
         const day = Number(btn.getAttribute("data-unlock-day"));
         const forced = api.isForceUnlocked(day);
-        if (forced) api.setForceUnlocked(day, false);
-        else if (!api.isDateUnlocked(day)) api.setForceUnlocked(day, true);
+        if (forced) await api.setForceUnlocked(day, false);
+        else if (!api.isDateUnlocked(day)) await api.setForceUnlocked(day, true);
         renderDateUnlockPanel();
       });
     });
@@ -762,15 +767,15 @@
   }
   const unlockAllBtn = document.getElementById("date-unlock-all");
   if (unlockAllBtn) {
-    unlockAllBtn.addEventListener("click", function () {
-      if (window.DateUnlock) window.DateUnlock.unlockAll();
+    unlockAllBtn.addEventListener("click", async function () {
+      if (window.DateUnlock) await window.DateUnlock.unlockAll();
       renderDateUnlockPanel();
     });
   }
   const unlockClearBtn = document.getElementById("date-unlock-clear");
   if (unlockClearBtn) {
-    unlockClearBtn.addEventListener("click", function () {
-      if (window.DateUnlock) window.DateUnlock.clearForce();
+    unlockClearBtn.addEventListener("click", async function () {
+      if (window.DateUnlock) await window.DateUnlock.clearForce();
       renderDateUnlockPanel();
     });
   }

@@ -576,6 +576,59 @@
       font-weight: 700;
     }
 
+    .date-key-box {
+      margin: 0.75rem auto 1rem;
+      max-width: 28rem;
+      text-align: left;
+    }
+
+    .date-key-box label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .date-key-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: stretch;
+    }
+
+    .date-key-row input {
+      flex: 1;
+      font: inherit;
+      padding: 0.7rem 0.85rem;
+      border-radius: 999px;
+      border: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+      background: var(--panel);
+      color: var(--ink);
+      min-width: 0;
+    }
+
+    .date-key-row input:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--ring);
+    }
+
+    .date-key-row .btn-next {
+      flex-shrink: 0;
+      padding: 0.7rem 1.1rem;
+    }
+
+    .date-key-msg {
+      min-height: 1.2em;
+      margin-top: 0.4rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .date-key-msg.ok { color: var(--yes); }
+    .date-key-msg.err { color: #a33b4a; }
+
     .place-row {
       display: flex;
       gap: 1rem;
@@ -1543,7 +1596,7 @@
         <div id="admin-view-dates" class="admin-hidden">
           <button type="button" class="admin-back" id="admin-back-dates">← Dashboard</button>
           <p class="admin-stats" style="margin-top:0;">
-            Unlock any Dec date early (same admin login). Schedule still applies unless forced open.
+            Unlock syncs to every device. Share the day key, or toggle here after admin PIN login.
           </p>
           <div class="admin-actions" style="margin-bottom:0.75rem;">
             <button type="button" class="admin-btn" id="date-unlock-all">Unlock all</button>
@@ -1647,6 +1700,14 @@
       <h1 class="brand" id="date-title">Pick a day</h1>
       <p class="sub">Unlocks in IST — Dec 6 opens on 1 Dec, then one new day each morning after.</p>
       <p class="hint" id="date-unlock-hint">December 2026 · Asia/Kolkata</p>
+      <div class="date-key-box" id="date-key-box">
+        <label for="date-key-input">Have an unlock key?</label>
+        <div class="date-key-row">
+          <input id="date-key-input" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. 20261206" />
+          <button type="button" class="btn btn-next show" id="date-key-btn" style="opacity:1;pointer-events:auto;transform:none;">Unlock</button>
+        </div>
+        <p class="date-key-msg" id="date-key-msg" aria-live="polite"></p>
+      </div>
       <div class="grid-dates" id="date-grid" role="group" aria-label="Available dates"></div>
       <div class="play-area date-play" id="date-play">
         <div class="yes-wrap">
@@ -2284,27 +2345,27 @@
       const DATE_YEAR = 2026;
       const UNLOCK_LEAD_DAYS = 5; // Dec 6 unlocks on Dec 1 IST
       const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
-      const FORCE_UNLOCK_KEY = "date_force_unlock_days";
+      const DATE_CODES = {
+        6: "20261206",
+        7: "202612Seven",
+        8: "202612Eight",
+        9: "202612Nine",
+        10: "202612Ten",
+        11: "202612Eleven",
+        12: "202612Twelve",
+      };
+      let remoteForceDays = [];
 
       function pad2(n) {
         return String(n).padStart(2, "0");
       }
 
       function getForceUnlockedDays() {
-        try {
-          const raw = JSON.parse(localStorage.getItem(FORCE_UNLOCK_KEY) || "[]");
-          return Array.isArray(raw)
-            ? raw.map(Number).filter(function (d) {
-                return d >= 6 && d <= 12;
-              })
-            : [];
-        } catch (e) {
-          return [];
-        }
+        return remoteForceDays.slice();
       }
 
       function isForceUnlocked(day) {
-        return getForceUnlockedDays().indexOf(Number(day)) !== -1;
+        return remoteForceDays.indexOf(Number(day)) !== -1;
       }
 
       /** Instant when `day` Dec becomes selectable (00:00 Asia/Kolkata). */
@@ -2319,36 +2380,96 @@
         return (now || new Date()) >= unlockAtForDay(day);
       }
 
+      async function syncRemoteUnlocks() {
+        try {
+          const res = await fetch("/api/date-unlocks", { cache: "no-store" });
+          const data = await res.json().catch(function () {
+            return {};
+          });
+          if (data.ok && Array.isArray(data.days)) {
+            remoteForceDays = data.days.map(Number);
+            refreshDateUnlocks();
+          }
+        } catch (e) { /* offline */ }
+      }
+
       window.DateUnlock = {
-        key: FORCE_UNLOCK_KEY,
         days: [6, 7, 8, 9, 10, 11, 12],
+        codes: DATE_CODES,
         getForceUnlockedDays: getForceUnlockedDays,
         isForceUnlocked: isForceUnlocked,
         isDateUnlocked: isDateUnlocked,
         unlockAtForDay: unlockAtForDay,
-        setForceUnlocked: function (day, on) {
-          const d = Number(day);
-          let list = getForceUnlockedDays().filter(function (x) {
-            return x !== d;
+        sync: syncRemoteUnlocks,
+        setForceUnlocked: async function (day, on) {
+          const token = sessionStorage.getItem("date_admin_token") || "";
+          const res = await fetch("/api/admin/date-unlock", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + token,
+            },
+            body: JSON.stringify({ day: Number(day), on: !!on }),
           });
-          if (on) list.push(d);
-          list.sort(function (a, b) {
-            return a - b;
+          const data = await res.json().catch(function () {
+            return {};
           });
-          localStorage.setItem(FORCE_UNLOCK_KEY, JSON.stringify(list));
-          refreshDateUnlocks();
-          return list;
+          if (data.ok && Array.isArray(data.days)) {
+            remoteForceDays = data.days.map(Number);
+            refreshDateUnlocks();
+          }
+          return remoteForceDays;
         },
-        unlockAll: function () {
-          localStorage.setItem(
-            FORCE_UNLOCK_KEY,
-            JSON.stringify([6, 7, 8, 9, 10, 11, 12])
-          );
-          refreshDateUnlocks();
+        unlockAll: async function () {
+          const token = sessionStorage.getItem("date_admin_token") || "";
+          const res = await fetch("/api/admin/date-unlock", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + token,
+            },
+            body: JSON.stringify({ all: true }),
+          });
+          const data = await res.json().catch(function () {
+            return {};
+          });
+          if (data.ok && Array.isArray(data.days)) {
+            remoteForceDays = data.days.map(Number);
+            refreshDateUnlocks();
+          }
         },
-        clearForce: function () {
-          localStorage.removeItem(FORCE_UNLOCK_KEY);
-          refreshDateUnlocks();
+        clearForce: async function () {
+          const token = sessionStorage.getItem("date_admin_token") || "";
+          const res = await fetch("/api/admin/date-unlock", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + token,
+            },
+            body: JSON.stringify({ clear: true }),
+          });
+          const data = await res.json().catch(function () {
+            return {};
+          });
+          if (data.ok) {
+            remoteForceDays = [];
+            refreshDateUnlocks();
+          }
+        },
+        redeemCode: async function (code) {
+          const res = await fetch("/api/date-unlock", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: String(code || "").trim() }),
+          });
+          const data = await res.json().catch(function () {
+            return {};
+          });
+          if (data.ok && Array.isArray(data.days)) {
+            remoteForceDays = data.days.map(Number);
+            refreshDateUnlocks();
+          }
+          return data;
         },
         refresh: function () {
           refreshDateUnlocks();
@@ -2445,8 +2566,36 @@
         });
       }
 
+      const dateKeyInput = document.getElementById("date-key-input");
+      const dateKeyBtn = document.getElementById("date-key-btn");
+      const dateKeyMsg = document.getElementById("date-key-msg");
+
+      async function submitDateKey() {
+        const code = (dateKeyInput && dateKeyInput.value) || "";
+        dateKeyMsg.className = "date-key-msg";
+        dateKeyMsg.textContent = "Checking…";
+        const data = await window.DateUnlock.redeemCode(code);
+        if (data && data.ok) {
+          dateKeyMsg.className = "date-key-msg ok";
+          dateKeyMsg.textContent = "Unlocked Dec " + data.day + " everywhere ✓";
+          if (dateKeyInput) dateKeyInput.value = "";
+        } else {
+          dateKeyMsg.className = "date-key-msg err";
+          dateKeyMsg.textContent = "That key didn’t work. Try again.";
+        }
+      }
+
+      if (dateKeyBtn) dateKeyBtn.addEventListener("click", submitDateKey);
+      if (dateKeyInput) {
+        dateKeyInput.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") submitDateKey();
+        });
+      }
+
       refreshDateUnlocks();
+      syncRemoteUnlocks();
       window.setInterval(refreshDateUnlocks, 1000);
+      window.setInterval(syncRemoteUnlocks, 8000);
 
       const qYesBtn = document.getElementById("q-yes");
       const qAlwaysBtn = document.getElementById("q-always");

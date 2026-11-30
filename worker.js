@@ -5,8 +5,20 @@
 
 const INDEX_KEY = "index";
 const GAME_INDEX_KEY = "game:index";
+const DATE_UNLOCK_KEY = "date:force_unlocks";
 const MAX_RESPONSES = 500;
 const MAX_GAMES = 200;
+
+/** Shared unlock codes — same on every device after redeem */
+const DATE_UNLOCK_CODES = {
+  "20261206": 6,
+  "202612Seven": 7,
+  "202612Eight": 8,
+  "202612Nine": 9,
+  "202612Ten": 10,
+  "202612Eleven": 11,
+  "202612Twelve": 12,
+};
 
 function json(data, status = 200, extra = {}) {
   return new Response(JSON.stringify(data), {
@@ -288,6 +300,103 @@ async function handleGameList(request, env) {
   return json({ ok: true, count: sessions.length, sessions });
 }
 
+async function readForceUnlocks(env) {
+  try {
+    const raw = JSON.parse((await env.RESPONSES.get(DATE_UNLOCK_KEY)) || "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map(Number)
+      .filter((d) => d >= 6 && d <= 12)
+      .sort((a, b) => a - b);
+  } catch {
+    return [];
+  }
+}
+
+async function writeForceUnlocks(env, days) {
+  const clean = [...new Set(days.map(Number).filter((d) => d >= 6 && d <= 12))].sort(
+    (a, b) => a - b
+  );
+  await env.RESPONSES.put(DATE_UNLOCK_KEY, JSON.stringify(clean));
+  return clean;
+}
+
+async function handleDateUnlockList(env) {
+  if (!env.RESPONSES) {
+    return json({ ok: false, error: "storage_not_configured" }, 503);
+  }
+  const days = await readForceUnlocks(env);
+  return json({ ok: true, days });
+}
+
+async function handleDateUnlockCode(request, env) {
+  if (!env.RESPONSES) {
+    return json({ ok: false, error: "storage_not_configured" }, 503);
+  }
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: "invalid_json" }, 400);
+  }
+  const code = clip(body.code, 40);
+  const day = DATE_UNLOCK_CODES[code];
+  if (!day) {
+    return json({ ok: false, error: "bad_code" }, 401);
+  }
+  const days = await readForceUnlocks(env);
+  if (days.indexOf(day) === -1) days.push(day);
+  const saved = await writeForceUnlocks(env, days);
+  return json({ ok: true, day, days: saved });
+}
+
+async function handleAdminDateUnlock(request, env) {
+  if (!env.RESPONSES) {
+    return json({ ok: false, error: "storage_not_configured" }, 503);
+  }
+  if (!(await requireAdmin(request, env))) {
+    return json({ ok: false, error: "unauthorized" }, 401);
+  }
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: "invalid_json" }, 400);
+  }
+
+  if (body.clear) {
+    await writeForceUnlocks(env, []);
+    return json({ ok: true, days: [] });
+  }
+  if (body.all) {
+    const days = await writeForceUnlocks(env, [6, 7, 8, 9, 10, 11, 12]);
+    return json({ ok: true, days });
+  }
+
+  const day = Number(body.day);
+  if (![6, 7, 8, 9, 10, 11, 12].includes(day)) {
+    return json({ ok: false, error: "invalid_day" }, 400);
+  }
+  let days = await readForceUnlocks(env);
+  const on = body.on !== false;
+  days = days.filter((d) => d !== day);
+  if (on) days.push(day);
+  days = await writeForceUnlocks(env, days);
+  return json({
+    ok: true,
+    days,
+    codes: {
+      6: "20261206",
+      7: "202612Seven",
+      8: "202612Eight",
+      9: "202612Nine",
+      10: "202612Ten",
+      11: "202612Eleven",
+      12: "202612Twelve",
+    },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -306,6 +415,15 @@ export default {
     }
     if (url.pathname === "/api/admin/game" && request.method === "GET") {
       return handleGameList(request, env);
+    }
+    if (url.pathname === "/api/date-unlocks" && request.method === "GET") {
+      return handleDateUnlockList(env);
+    }
+    if (url.pathname === "/api/date-unlock" && request.method === "POST") {
+      return handleDateUnlockCode(request, env);
+    }
+    if (url.pathname === "/api/admin/date-unlock" && request.method === "POST") {
+      return handleAdminDateUnlock(request, env);
     }
     if (url.pathname.startsWith("/api/")) {
       return json({ ok: false, error: "not_found" }, 404);
