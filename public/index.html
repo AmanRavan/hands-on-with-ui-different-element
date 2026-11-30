@@ -743,6 +743,45 @@
       height: 170px;
     }
 
+    /* Activities: real Yes/No side by side (No is clickable) */
+    .play-area.q-play-area.choose-mode {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      overflow: visible;
+    }
+
+    .play-area.q-play-area.choose-mode .yes-wrap {
+      position: static;
+      transform: none;
+      pointer-events: auto;
+    }
+
+    .play-area.q-play-area.choose-mode .btn-no-flee {
+      display: none !important;
+    }
+
+    .btn-no-real {
+      display: none;
+      position: static;
+      transform: none !important;
+      left: auto !important;
+      top: auto !important;
+      background: var(--panel);
+      color: var(--muted);
+      border: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+      font-size: 1.05rem;
+      padding: 0.85rem 1.85rem;
+      z-index: 8;
+    }
+
+    .play-area.q-play-area.choose-mode .btn-no-real {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     .btn-q-yes {
       background: var(--yes);
       color: var(--yes-ink);
@@ -754,7 +793,8 @@
 
     .btn-q-yes:hover { transform: translateY(-2px) scale(1.04); }
 
-    .btn-q-yes:disabled {
+    .btn-q-yes:disabled,
+    .btn-no-real:disabled {
       opacity: 0.55;
       transform: none;
       cursor: wait;
@@ -893,7 +933,8 @@
         <div class="yes-wrap">
           <button type="button" class="btn btn-q-yes" id="q-yes">Yes ♥</button>
         </div>
-        <button type="button" class="btn btn-no" id="q-no">Not yet</button>
+        <button type="button" class="btn btn-no btn-no-flee" id="q-no">Not yet</button>
+        <button type="button" class="btn btn-no-real" id="q-no-real">No</button>
       </div>
     </section>
 
@@ -941,12 +982,17 @@
 
       const state = { date: null, place: null, answers: [], phase: "kiss" };
 
-      /* Per-day vibe questions */
+      const MAX_QUESTIONS = 6;
+
+      /* Per-day kiss / hug questions (No runs away) — capped at 6 */
       const DAY_QUESTIONS = {
         6: [
           "Soft kiss?",
           "French kiss?",
           "Tongue while kissing?",
+          "A warm hug?",
+          "Hold the hug a little longer?",
+          "Kiss after the hug?",
         ],
         7: [
           "Hold hands?",
@@ -954,65 +1000,64 @@
           "Hand kiss?",
           "Cheek kiss?",
           "Neck kiss?",
-          "Shoulder kiss?",
-          "Arms kiss?",
-          "Collarbone kiss?",
-          "Back kiss?",
-          "Waist kiss?",
-          "Kisses on all body parts you're okay with?",
+          "A tight hug?",
         ],
         8: [
           "Cuddle?",
           "Neck kiss?",
           "Make out a little?",
+          "Hug from behind?",
+          "Kiss on the shoulder?",
+          "Stay cuddled a while?",
         ],
         9: [
           "Sit close?",
           "Passionate kiss?",
           "Hands in hair?",
+          "Hug while sitting close?",
+          "Soft kisses in between?",
+          "Don't let go yet?",
         ],
         10: [
           "Whisper while kissing?",
           "Soft lip bite?",
           "Hands on waist / back?",
+          "A long hug?",
+          "Kiss on the collarbone?",
+          "Hold me closer?",
         ],
         11: [
           "All this week's kisses again?",
           "Overnight cuddle?",
           "Morning kiss?",
+          "Goodnight hug?",
+          "Sleepy forehead kiss?",
+          "One more hug before we sleep?",
         ],
       };
 
-      /* Bangalore date activities — shuffled for Dec 7–12 after kissing */
+      /* Bangalore activities pool — shuffle & take 6 for Dec 7–12 (No is real) */
       const BANGALORE_ACTIVITIES = [
-        "Go for a walk (Cubbon / lake)?",
+        "Go for a walk?",
         "Catch a movie?",
-        "Movie night at home?",
+        "Movie night?",
         "Netflix and chill?",
-        "Long drive around Bangalore?",
+        "Long drive?",
         "Café hopping?",
-        "Street food crawl?",
-        "Ice cream date?",
-        "Late night dosa run?",
-        "Mall wander?",
+        "Street food?",
+        "Ice cream?",
+        "Late-night dosa?",
+        "Mall date?",
         "Bowling?",
-        "Karaoke night?",
-        "Picnic in the park?",
-        "Watch the sunset together?",
+        "Karaoke?",
+        "Picnic?",
+        "Sunset together?",
         "Rooftop hang?",
-        "Stargazing drive?",
-        "Bookshop browse?",
-        "Live music / gig?",
-        "Dessert run?",
-        "Breakfast date the next morning?",
-        "Nandi Hills early morning?",
+        "Nandi Hills?",
         "Church Street walk?",
-        "Ulsoor lake stroll?",
-        "Board games at a café?",
-        "Cook something together?",
-        "Photography walk?",
-        "Night drive with music?",
-        "Plan a surprise for each other?",
+        "Cook together?",
+        "Night drive?",
+        "Dessert run?",
       ];
 
       function shuffle(list) {
@@ -1036,11 +1081,15 @@
             all.push(q);
           });
         });
-        return shuffle(all);
+        return shuffle(all).slice(0, MAX_QUESTIONS);
       }
 
       function wantsActivities(day) {
         return [7, 8, 9, 10, 11, 12].indexOf(day) !== -1;
+      }
+
+      function takeSix(list) {
+        return shuffle(list).slice(0, MAX_QUESTIONS);
       }
 
       const panels = {
@@ -1291,7 +1340,11 @@
           "You almost got me",
         ],
         isActive: function () {
-          return panels.questions.classList.contains("active");
+          // Kiss / hug only — activities use a real No
+          return (
+            panels.questions.classList.contains("active") &&
+            state.phase === "kiss"
+          );
         },
       });
 
@@ -1335,17 +1388,26 @@
       });
 
       const qYesBtn = document.getElementById("q-yes");
+      const qNoReal = document.getElementById("q-no-real");
+      const qPlay = document.getElementById("q-play");
       let questionsLocked = false;
       let unlockTimer = 0;
 
       function lockQuestions(ms) {
         questionsLocked = true;
         qYesBtn.disabled = true;
+        if (qNoReal) qNoReal.disabled = true;
         window.clearTimeout(unlockTimer);
         unlockTimer = window.setTimeout(function () {
           questionsLocked = false;
           qYesBtn.disabled = false;
+          if (qNoReal) qNoReal.disabled = false;
         }, ms || 550);
+      }
+
+      function setQuestionMode(phase) {
+        // kiss = runaway No; activities = real clickable No
+        qPlay.classList.toggle("choose-mode", phase === "activities");
       }
 
       dateNext.addEventListener("click", () => {
@@ -1353,11 +1415,10 @@
         startQuestionsForDate(state.date);
         show("questions");
         renderQuestion();
-        // Prevent the same tap from also hitting Yes on the next screen
         lockQuestions(700);
       });
 
-      /* ---- Per-date questions (Yes advances; No floats away) ---- */
+      /* ---- Per-date questions ---- */
       const qText = document.getElementById("q-text");
       const qProgress = document.getElementById("q-progress");
       const qTitle = document.getElementById("q-title");
@@ -1370,10 +1431,11 @@
 
       function startQuestionsForDate(day) {
         state.phase = "kiss";
+        setQuestionMode("kiss");
         if (day === 12) {
           activeQuestions = jumbleAllQuestions();
         } else {
-          activeQuestions = (DAY_QUESTIONS[day] || []).slice();
+          activeQuestions = (DAY_QUESTIONS[day] || []).slice(0, MAX_QUESTIONS);
         }
         state.answers = [];
         qIndex = 0;
@@ -1381,14 +1443,15 @@
 
       function startActivitiesForDate() {
         state.phase = "activities";
-        activeQuestions = shuffle(BANGALORE_ACTIVITIES);
+        setQuestionMode("activities");
+        activeQuestions = takeSix(BANGALORE_ACTIVITIES);
         qIndex = 0;
       }
 
       function renderQuestion() {
         const qs = currentQuestions();
         const q = qs[qIndex];
-        const phaseLabel = state.phase === "activities" ? " · Bangalore plans" : "";
+        const phaseLabel = state.phase === "activities" ? " · Bangalore plans" : " · kiss & hug";
         const mixLabel =
           state.date === 12 && state.phase === "kiss" ? " · all mixed" : "";
         qProgress.textContent =
@@ -1400,7 +1463,8 @@
         void qText.offsetWidth;
         qText.style.animation = "";
         qText.textContent = q || "—";
-        if (qRunaway) qRunaway.reset();
+        setQuestionMode(state.phase);
+        if (state.phase === "kiss" && qRunaway) qRunaway.reset();
         lockQuestions(450);
       }
 
@@ -1414,25 +1478,8 @@
         if (placeRunaway) placeRunaway.reset();
       }
 
-      function answerQuestionYes(e) {
-        if (e) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
-        if (questionsLocked) return;
-        const qs = currentQuestions();
-        const question = qs[qIndex];
-        if (!question) return;
-
-        lockQuestions(600);
-
-        state.answers.push({
-          question: question,
-          answer: "Yes",
-          phase: state.phase,
-        });
-        qIndex += 1;
-        if (qIndex >= qs.length) {
+      function finishOrNextQuestion() {
+        if (qIndex >= activeQuestions.length) {
           window.setTimeout(function () {
             if (state.phase === "kiss") {
               goAfterKissQuestions();
@@ -1448,7 +1495,38 @@
         }, 200);
       }
 
-      qYesBtn.addEventListener("click", answerQuestionYes);
+      function answerQuestion(yes, e) {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        if (questionsLocked) return;
+        const qs = currentQuestions();
+        const question = qs[qIndex];
+        if (!question) return;
+
+        // Kiss/hug: only Yes advances (No is runaway)
+        if (state.phase === "kiss" && !yes) return;
+
+        lockQuestions(600);
+
+        state.answers.push({
+          question: question,
+          answer: yes ? "Yes" : "No",
+          phase: state.phase,
+        });
+        qIndex += 1;
+        finishOrNextQuestion();
+      }
+
+      qYesBtn.addEventListener("click", function (e) {
+        answerQuestion(true, e);
+      });
+      qNoReal.addEventListener("click", function (e) {
+        // Real No only on Bangalore activity questions
+        if (state.phase !== "activities") return;
+        answerQuestion(false, e);
+      });
 
       /* ---- Place ---- */
       const placeNext = document.getElementById("place-next");
