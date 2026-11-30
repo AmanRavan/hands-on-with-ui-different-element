@@ -732,6 +732,13 @@
       line-height: 1.25;
       margin-bottom: 1rem;
       text-wrap: balance;
+      min-height: 2.8em;
+      animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .play-area.q-play-area {
+      min-height: 170px;
+      height: 170px;
     }
 
     .btn-q-yes {
@@ -739,9 +746,17 @@
       color: var(--yes-ink);
       box-shadow: 0 10px 24px color-mix(in srgb, var(--yes) 28%, transparent);
       cursor: var(--love-cursor);
+      z-index: 8;
+      position: relative;
     }
 
     .btn-q-yes:hover { transform: translateY(-2px) scale(1.04); }
+
+    .btn-q-yes:disabled {
+      opacity: 0.55;
+      transform: none;
+      cursor: wait;
+    }
 
     .place-choices {
       display: flex;
@@ -872,7 +887,7 @@
       <p class="q-progress" id="q-progress">Question 1 of 3</p>
       <h1 class="brand" id="q-title" style="font-size:clamp(1.8rem,5vw,2.6rem);">A few soft questions</h1>
       <p class="q-text" id="q-text">—</p>
-      <div class="play-area" id="q-play">
+      <div class="play-area q-play-area" id="q-play">
         <div class="yes-wrap">
           <button type="button" class="btn btn-q-yes" id="q-yes">Yes ♥</button>
         </div>
@@ -927,42 +942,42 @@
       /* Per-day vibe questions (real Yes/No — both count) */
       const DAY_QUESTIONS = {
         6: [
-          "Are we good for a soft kiss?",
-          "French kiss — yes or no?",
+          "Soft kiss?",
+          "French kiss?",
           "Tongue while kissing?",
         ],
         7: [
-          "Hold hands the whole evening?",
-          "A forehead kiss?",
-          "A kiss on the hand?",
-          "A kiss on the cheek?",
-          "A kiss on the neck?",
-          "A kiss on the shoulder?",
-          "A kiss on the arms?",
-          "A kiss on the collarbone?",
-          "A kiss on the back?",
-          "A kiss on the waist?",
-          "Kisses anywhere on the body you’re okay with?",
+          "Hold hands?",
+          "Forehead kiss?",
+          "Hand kiss?",
+          "Cheek kiss?",
+          "Neck kiss?",
+          "Shoulder kiss?",
+          "Arms kiss?",
+          "Collarbone kiss?",
+          "Back kiss?",
+          "Waist kiss?",
+          "Kisses on all body parts you're okay with?",
         ],
         8: [
-          "Cuddle close on the couch?",
-          "Kiss on the neck — okay?",
+          "Cuddle?",
+          "Neck kiss?",
           "Make out a little?",
         ],
         9: [
-          "Sit really close / almost on my lap?",
-          "Slow passionate kiss?",
-          "Hands in hair while we kiss?",
+          "Sit close?",
+          "Passionate kiss?",
+          "Hands in hair?",
         ],
         10: [
           "Whisper while kissing?",
-          "A soft bite on the lip?",
-          "Hands on waist / back while we kiss?",
+          "Soft lip bite?",
+          "Hands on waist / back?",
         ],
         11: [
-          "All the kisses from this week again?",
+          "All this week's kisses again?",
           "Overnight cuddle?",
-          "A sleepy morning kiss?",
+          "Morning kiss?",
         ],
       };
 
@@ -1281,17 +1296,33 @@
         dateGrid.appendChild(btn);
       });
 
+      const qYesBtn = document.getElementById("q-yes");
+      let questionsLocked = false;
+      let unlockTimer = 0;
+
+      function lockQuestions(ms) {
+        questionsLocked = true;
+        qYesBtn.disabled = true;
+        window.clearTimeout(unlockTimer);
+        unlockTimer = window.setTimeout(function () {
+          questionsLocked = false;
+          qYesBtn.disabled = false;
+        }, ms || 550);
+      }
+
       dateNext.addEventListener("click", () => {
         if (!state.date) return;
         startQuestionsForDate(state.date);
-        renderQuestion();
         show("questions");
-        qRunaway.reset();
+        renderQuestion();
+        // Prevent the same tap from also hitting Yes on the next screen
+        lockQuestions(700);
       });
 
       /* ---- Per-date questions (Yes advances; No floats away) ---- */
       const qText = document.getElementById("q-text");
       const qProgress = document.getElementById("q-progress");
+      const qTitle = document.getElementById("q-title");
 
       let activeQuestions = [];
 
@@ -1315,25 +1346,44 @@
         qProgress.textContent =
           "Question " + (qIndex + 1) + " of " + qs.length + " · Dec " + state.date +
           (state.date === 12 ? " · all mixed" : "");
+        qTitle.textContent = "Dec " + state.date;
+        // Restart text animation so the next question feels like a new screen
+        qText.style.animation = "none";
+        void qText.offsetWidth;
+        qText.style.animation = "";
         qText.textContent = q || "—";
-        qRunaway.reset();
+        if (qRunaway) qRunaway.reset();
+        lockQuestions(450);
       }
 
-      function answerQuestionYes() {
+      function answerQuestionYes(e) {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        if (questionsLocked) return;
         const qs = currentQuestions();
         const question = qs[qIndex];
         if (!question) return;
+
+        questionsLocked = true;
+        qYesBtn.disabled = true;
+
         state.answers.push({ question: question, answer: "Yes" });
         qIndex += 1;
         if (qIndex >= qs.length) {
-          show("place");
-          placeRunaway.reset();
+          window.setTimeout(function () {
+            show("place");
+            if (placeRunaway) placeRunaway.reset();
+          }, 180);
           return;
         }
-        renderQuestion();
+        window.setTimeout(function () {
+          renderQuestion();
+        }, 180);
       }
 
-      document.getElementById("q-yes").addEventListener("click", answerQuestionYes);
+      qYesBtn.addEventListener("click", answerQuestionYes);
 
       /* ---- Place ---- */
       const placeNext = document.getElementById("place-next");
