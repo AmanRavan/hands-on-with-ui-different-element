@@ -212,15 +212,39 @@
       display: block;
     }
 
-    .choices {
+    /* Play area = NoDodger-style card box. No NEVER leaves this box. */
+    .play-area {
       position: relative;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 1.25rem;
-      min-height: 5.5rem;
+      width: 100%;
+      min-height: 150px;
+      height: 150px;
       margin-top: 0.5rem;
+      overflow: hidden;
       animation: rise 0.8s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .yes-wrap {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .yes-wrap .btn-yes {
+      pointer-events: auto;
+    }
+
+    .escape-count {
+      margin-top: 0.85rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      min-height: 1.2em;
+      animation: rise 0.8s 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     .btn {
@@ -240,25 +264,21 @@
     }
 
     .btn-yes {
+      --yes-scale: 1;
       position: relative;
       z-index: 6;
       background: var(--yes);
       color: var(--yes-ink);
       box-shadow: 0 10px 28px color-mix(in srgb, var(--yes) 30%, transparent);
-      animation: yesIdle 2.4s ease-in-out infinite;
+      transform: scale(var(--yes-scale));
       transform-origin: center;
-      will-change: transform;
+      transition: transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 0.3s ease;
       cursor: var(--love-cursor);
-    }
-
-    .btn-yes.is-near {
-      animation: none;
+      animation: yesIdle 2.4s ease-in-out infinite;
     }
 
     .btn-yes:hover,
     .btn-yes:focus-visible {
-      animation: none;
-      transform: translateY(-4px) scale(1.12) rotate(-2deg);
       box-shadow: 0 16px 36px color-mix(in srgb, var(--yes) 45%, transparent);
     }
 
@@ -268,48 +288,31 @@
 
     .btn-no {
       position: absolute;
-      left: 62%;
+      left: 72%;
       top: 50%;
-      transform: translate(-50%, -50%);
-      background: color-mix(in srgb, var(--no) 18%, transparent);
-      color: var(--no);
-      border: 1.5px solid color-mix(in srgb, var(--no) 45%, transparent);
       z-index: 5;
-      /* ease-out only — spring overshoot was sliding the button off-screen */
-      transition:
-        left 0.2s ease-out,
-        top 0.2s ease-out,
-        transform 0.2s ease-out,
-        background 0.2s ease;
-      will-change: left, top, transform;
+      background: #fff;
+      color: var(--muted);
+      border: 2px solid color-mix(in srgb, var(--ink) 12%, transparent);
+      padding: 0.7rem 1.5rem;
+      font-size: 0.95rem;
+      white-space: nowrap;
       user-select: none;
       touch-action: none;
-      min-width: 5.5rem;
-      max-width: min(11rem, calc(100vw - 32px));
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      cursor: pointer;
+      transform: translate(-50%, -50%) scale(1) rotate(0deg);
+      transition:
+        left 0.32s cubic-bezier(0.34, 1.3, 0.64, 1),
+        top 0.32s cubic-bezier(0.34, 1.3, 0.64, 1),
+        transform 0.32s cubic-bezier(0.34, 1.3, 0.64, 1),
+        font-size 0.3s ease,
+        padding 0.3s ease;
+      will-change: left, top, transform;
     }
 
-    .btn-no.is-fleeing {
-      background: color-mix(in srgb, var(--no) 28%, transparent);
-    }
-
-    .tease {
-      position: fixed;
-      z-index: 4;
-      pointer-events: none;
-      font-size: 0.85rem;
-      font-weight: 500;
+    [data-theme="midnight"] .btn-no {
+      background: color-mix(in srgb, var(--panel) 90%, #fff);
       color: var(--muted);
-      opacity: 0;
-      transform: translate(-50%, 0);
-      transition: opacity 0.25s ease, transform 0.35s ease;
-    }
-
-    .tease.show {
-      opacity: 1;
-      transform: translate(-50%, -12px);
     }
 
     .btn-option {
@@ -500,15 +503,15 @@
     }
 
     @keyframes yesIdle {
-      0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
-      35% { transform: translateY(-5px) scale(1.04) rotate(-1.5deg); }
-      70% { transform: translateY(-2px) scale(1.02) rotate(1.5deg); }
+      0%, 100% { transform: translateY(0) scale(var(--yes-scale, 1)) rotate(0deg); }
+      35% { transform: translateY(-5px) scale(calc(var(--yes-scale, 1) * 1.04)) rotate(-1.5deg); }
+      70% { transform: translateY(-2px) scale(calc(var(--yes-scale, 1) * 1.02)) rotate(1.5deg); }
     }
 
     @keyframes yesPop {
-      0% { transform: scale(1); }
-      40% { transform: scale(1.2) rotate(-4deg); }
-      100% { transform: scale(1); }
+      0% { transform: scale(var(--yes-scale, 1)); }
+      40% { transform: scale(calc(var(--yes-scale, 1) * 1.15)) rotate(-4deg); }
+      100% { transform: scale(var(--yes-scale, 1)); }
     }
 
     .brand.celebrate {
@@ -528,17 +531,19 @@
   </div>
 
   <div class="hearts" id="hearts" aria-hidden="true"></div>
-  <div class="tease" id="tease" aria-hidden="true"></div>
 
   <main>
     <!-- Step 1: Ask -->
     <section class="stage panel active" id="step-ask" aria-labelledby="ask-title">
       <h1 class="brand" id="ask-title">A little date?</h1>
-      <p class="sub">Just you, me, and one evening that doesn’t have to be complicated.</p>
-      <div class="choices" id="choice-area">
-        <button type="button" class="btn btn-yes" id="btn-yes">Yes ♥</button>
+      <p class="sub">No pressure. But also… the No button has trust issues.</p>
+      <div class="play-area" id="play-area">
+        <div class="yes-wrap">
+          <button type="button" class="btn btn-yes" id="btn-yes">Yes ♥</button>
+        </div>
         <button type="button" class="btn btn-no" id="btn-no">No</button>
       </div>
+      <p class="escape-count" id="escape-count" aria-live="polite"></p>
     </section>
 
     <!-- Step 2: Date -->
@@ -615,264 +620,164 @@
         });
       });
 
-      /* ---- Playful buttons ---- */
+      /* ---- Runaway No (NoDodger-style: stays inside .play-area only) ---- */
+      const playArea = document.getElementById("play-area");
       const noBtn = document.getElementById("btn-no");
       const yesBtn = document.getElementById("btn-yes");
-      const tease = document.getElementById("tease");
+      const escapeEl = document.getElementById("escape-count");
 
       const NO_LABELS = [
         "No", "Nope", "Nice try", "Hmm…", "Can't catch me",
-        "Almost!", "Try Yes ♥", "Still no", "Nuh-uh", "Missed!",
-      ];
-      const TEASES = [
-        "too slow!", "over here!", "not today!", "pick Yes instead ♥", "hehe",
+        "Almost!", "Just tap Yes ❤", "Still no", "Nuh-uh", "Missed!",
+        "The button is tired…", "Okay pick Yes",
       ];
 
-      let noLabelIdx = 0;
+      let escapes = 0;
       let lastFlee = 0;
-      let teaseTimer = 0;
       let saidYes = false;
-      const EDGE = 20;
-      const KEEP_AWAY = 110; // stay at least this far from cursor
-      const FLEE_ZONE = 150; // start sliding away inside this radius
-
-      function viewport() {
-        const vv = window.visualViewport;
-        return {
-          w: Math.floor(vv ? vv.width : window.innerWidth),
-          h: Math.floor(vv ? vv.height : window.innerHeight),
-          ox: vv ? vv.offsetLeft : 0,
-          oy: vv ? vv.offsetTop : 0,
-        };
-      }
+      let noScale = 1;
+      let noRotate = 0;
+      let posX = 72; // % inside play-area
+      let posY = 50;
 
       function clamp(n, a, b) {
-        if (a > b) return (a + b) / 2;
         return Math.max(a, Math.min(b, n));
       }
 
-      /** Bounds for button CENTER — full button always on screen */
-      function centerBounds(btnW, btnH) {
-        const v = viewport();
-        const halfW = btnW / 2;
-        const halfH = btnH / 2;
-        return {
-          minX: v.ox + EDGE + halfW,
-          maxX: v.ox + v.w - EDGE - halfW,
-          minY: v.oy + Math.max(EDGE + halfH, 100),
-          maxY: v.oy + v.h - EDGE - halfH,
-          v: v,
-        };
-      }
-
-      function measureNo() {
-        return {
-          w: noBtn.offsetWidth || 96,
-          h: noBtn.offsetHeight || 48,
-        };
-      }
-
-      function avoidYes(cx, cy, b) {
-        const yes = yesBtn.getBoundingClientRect();
-        const yesCx = yes.left + yes.width / 2;
-        const yesCy = yes.top + yes.height / 2;
-        if (Math.hypot(cx - yesCx, cy - yesCy) < 110) {
-          const ang = Math.atan2(cy - yesCy, cx - yesCx) || Math.random() * Math.PI * 2;
-          cx = clamp(yesCx + Math.cos(ang) * 130, b.minX, b.maxX);
-          cy = clamp(yesCy + Math.sin(ang) * 130, b.minY, b.maxY);
-        }
-        return {
-          cx: clamp(cx, b.minX, b.maxX),
-          cy: clamp(cy, b.minY, b.maxY),
-        };
-      }
-
-      function placeNoCenter(cx, cy, rotate) {
-        const size = measureNo();
-        const b = centerBounds(size.w, size.h);
-        const pos = avoidYes(cx, cy, b);
-        cx = pos.cx;
-        cy = pos.cy;
-
-        noBtn.style.position = "fixed";
-        noBtn.style.left = cx + "px";
-        noBtn.style.top = cy + "px";
-        noBtn.style.right = "auto";
-        noBtn.style.bottom = "auto";
+      function applyNoTransform() {
+        noBtn.style.left = posX + "%";
+        noBtn.style.top = posY + "%";
         noBtn.style.transform =
-          "translate(-50%, -50%) rotate(" + (rotate || 0) + "deg)";
-        noBtn.classList.add("is-fleeing");
-        window.clearTimeout(noBtn._settle);
-        noBtn._settle = window.setTimeout(() => {
-          noBtn.style.transform = "translate(-50%, -50%) rotate(0deg)";
-          noBtn.classList.remove("is-fleeing");
-        }, 200);
-        return { cx: cx, cy: cy };
+          "translate(-50%, -50%) scale(" + noScale + ") rotate(" + noRotate + "deg)";
       }
 
-      function cycleLabel() {
-        noLabelIdx = (noLabelIdx + 1) % NO_LABELS.length;
-        noBtn.textContent = NO_LABELS[noLabelIdx];
-        void noBtn.offsetWidth;
+      function growYes() {
+        const scale = Math.min(1.85, 1 + escapes * 0.11);
+        yesBtn.style.setProperty("--yes-scale", String(scale));
+        if (escapes >= 3) yesBtn.style.animation = "none";
       }
 
-      function showTease(x, y) {
-        const v = viewport();
-        tease.textContent = TEASES[Math.floor(Math.random() * TEASES.length)];
-        tease.style.left = clamp(x, v.ox + 40, v.ox + v.w - 40) + "px";
-        tease.style.top = clamp(y, v.oy + 40, v.oy + v.h - 40) + "px";
-        tease.classList.add("show");
-        window.clearTimeout(teaseTimer);
-        teaseTimer = window.setTimeout(() => tease.classList.remove("show"), 700);
+      function updateEscapeCopy() {
+        if (escapes <= 0) {
+          escapeEl.textContent = "";
+          return;
+        }
+        escapeEl.textContent =
+          escapes === 1
+            ? "No has escaped 1 time"
+            : "No has escaped " + escapes + " times";
       }
 
-      /** Random on-screen spot far from cursor (and Yes) */
-      function randomSafeSpot(clientX, clientY) {
-        const size = measureNo();
-        const b = centerBounds(size.w, size.h);
-        let best = null;
+      /** Pick a % position inside the play area, away from pointer */
+      function dodgeTo(clientX, clientY) {
+        const now = Date.now();
+        if (now - lastFlee < 90) return;
+        lastFlee = now;
+
+        const box = playArea.getBoundingClientRect();
+        if (box.width < 10 || box.height < 10) return;
+
+        // Padding so the button (with scale) stays fully inside the box
+        const padX = clamp(18 + (1 - noScale) * 10, 14, 28);
+        const padY = clamp(22 + (1 - noScale) * 10, 18, 32);
+        const minX = padX;
+        const maxX = 100 - padX;
+        const minY = padY;
+        const maxY = 100 - padY;
+
+        const curX = ((clientX - box.left) / box.width) * 100;
+        const curY = ((clientY - box.top) / box.height) * 100;
+
+        let bestX = posX;
+        let bestY = posY;
         let bestScore = -1;
-        for (let i = 0; i < 24; i++) {
-          const x = b.minX + Math.random() * Math.max(1, b.maxX - b.minX);
-          const y = b.minY + Math.random() * Math.max(1, b.maxY - b.minY);
-          const fromCursor = Math.hypot(x - clientX, y - clientY);
-          if (fromCursor < KEEP_AWAY + 40) continue;
-          const pos = avoidYes(x, y, b);
-          const score = Math.hypot(pos.cx - clientX, pos.cy - clientY);
-          if (score > bestScore) {
+
+        for (let i = 0; i < 28; i++) {
+          const x = minX + Math.random() * (maxX - minX);
+          const y = minY + Math.random() * (maxY - minY);
+          // Stay away from Yes (center ~50,50)
+          const fromYes = Math.hypot(x - 50, y - 50);
+          if (fromYes < 22) continue;
+          const fromCursor = Math.hypot(x - curX, y - curY);
+          const fromOld = Math.hypot(x - posX, y - posY);
+          const score = fromCursor * 2 + fromOld;
+          if (fromCursor > 18 && score > bestScore) {
             bestScore = score;
-            best = pos;
+            bestX = x;
+            bestY = y;
           }
         }
-        if (!best) {
-          // Opposite side of screen from cursor
-          const midX = (b.minX + b.maxX) / 2;
-          const midY = (b.minY + b.maxY) / 2;
-          best = avoidYes(
-            clientX < midX ? b.maxX - 8 : b.minX + 8,
-            clientY < midY ? b.maxY - 8 : b.minY + 8,
-            b
-          );
-        }
-        return best;
-      }
 
-      /** Slide a little away from cursor — stay on screen */
-      function keepAwayFromCursor(clientX, clientY) {
-        const now = Date.now();
-        if (now - lastFlee < 40) return;
-        const rect = noBtn.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const dist = Math.hypot(clientX - cx, clientY - cy);
-        if (dist >= FLEE_ZONE) return;
-
-        lastFlee = now;
-        const size = measureNo();
-        const b = centerBounds(size.w, size.h);
-        const away = Math.atan2(cy - clientY, cx - clientX);
-        const angle = away + (Math.random() - 0.5) * 0.9;
-        const need = Math.max(KEEP_AWAY - dist + 30, 70) + Math.random() * 50;
-        let nx = cx + Math.cos(angle) * need;
-        let ny = cy + Math.sin(angle) * need;
-        nx = clamp(nx, b.minX, b.maxX);
-        ny = clamp(ny, b.minY, b.maxY);
-
-        // Corner-trapped: hop elsewhere
-        if (Math.hypot(nx - clientX, ny - clientY) < KEEP_AWAY * 0.85) {
-          const spot = randomSafeSpot(clientX, clientY);
-          nx = spot.cx;
-          ny = spot.cy;
-          cycleLabel();
-          showTease(cx, cy - 20);
+        // Fallback: opposite corner from cursor
+        if (bestScore < 0) {
+          bestX = curX < 50 ? maxX : minX;
+          bestY = curY < 50 ? maxY : minY;
         }
 
-        placeNoCenter(nx, ny, (Math.random() - 0.5) * 16);
-      }
+        escapes += 1;
+        noScale = Math.max(0.58, 1 - escapes * 0.045);
+        noRotate = (Math.random() - 0.5) * 28;
+        posX = clamp(bestX, minX, maxX);
+        posY = clamp(bestY, minY, maxY);
 
-      /** Big hop when she tries to press No */
-      function hopAway(clientX, clientY) {
-        const rect = noBtn.getBoundingClientRect();
-        const oldCx = rect.left + rect.width / 2;
-        const oldCy = rect.top + rect.height / 2;
-        cycleLabel();
-        const spot = randomSafeSpot(clientX, clientY);
-        // Briefly ignore pointer so the click can't land on the new spot
+        noBtn.textContent = NO_LABELS[Math.min(escapes, NO_LABELS.length - 1)];
+        noBtn.style.fontSize = Math.max(0.7, 0.95 - escapes * 0.025) + "rem";
+        noBtn.style.padding =
+          Math.max(0.4, 0.7 - escapes * 0.02) + "rem " +
+          Math.max(0.8, 1.5 - escapes * 0.05) + "rem";
+
+        applyNoTransform();
+        growYes();
+        updateEscapeCopy();
+
+        // Block the click landing on the new spot
         noBtn.style.pointerEvents = "none";
-        placeNoCenter(spot.cx, spot.cy, (Math.random() - 0.5) * 28);
-        showTease(oldCx, oldCy - 24);
         window.setTimeout(() => {
           noBtn.style.pointerEvents = "";
-        }, 280);
+        }, 300);
       }
 
-      /* Yes: lean toward cursor when nearby */
-      function playYesNear(clientX, clientY) {
-        if (saidYes) return;
-        const rect = yesBtn.getBoundingClientRect();
+      function nearNo(clientX, clientY) {
+        const rect = noBtn.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
-        const dx = clientX - cx;
-        const dy = clientY - cy;
-        const dist = Math.hypot(dx, dy);
-
-        if (dist < 160) {
-          yesBtn.classList.add("is-near");
-          const pull = (1 - dist / 160) * 14;
-          const ox = (dx / (dist || 1)) * pull;
-          const oy = (dy / (dist || 1)) * pull;
-          const scale = 1 + (1 - dist / 160) * 0.14;
-          const rot = ox * 0.25;
-          yesBtn.style.transform =
-            "translate(" + ox + "px, " + oy + "px) scale(" + scale + ") rotate(" + rot + "deg)";
-        } else {
-          yesBtn.classList.remove("is-near");
-          yesBtn.style.transform = "";
-        }
+        // Proximity scales with button size
+        const reach = Math.max(56, Math.min(rect.width, rect.height) * 0.9 + 36);
+        return Math.hypot(clientX - cx, clientY - cy) < reach;
       }
 
-      document.addEventListener("pointermove", (e) => {
+      playArea.addEventListener("pointermove", (e) => {
         if (!panels.ask.classList.contains("active") || saidYes) return;
-        keepAwayFromCursor(e.clientX, e.clientY);
-        playYesNear(e.clientX, e.clientY);
+        if (nearNo(e.clientX, e.clientY)) dodgeTo(e.clientX, e.clientY);
       });
 
-      // Catch presses before click can succeed
       ["pointerdown", "mousedown", "touchstart", "click"].forEach((evt) => {
         noBtn.addEventListener(
           evt,
           (e) => {
             e.preventDefault();
             e.stopPropagation();
-            const x = e.clientX != null
-              ? e.clientX
-              : (e.touches && e.touches[0] ? e.touches[0].clientX : window.innerWidth / 2);
-            const y = e.clientY != null
-              ? e.clientY
-              : (e.touches && e.touches[0] ? e.touches[0].clientY : window.innerHeight / 2);
-            hopAway(x, y);
+            const t = e.touches && e.touches[0];
+            const x = e.clientX != null ? e.clientX : (t ? t.clientX : 0);
+            const y = e.clientY != null ? e.clientY : (t ? t.clientY : 0);
+            dodgeTo(x, y);
           },
           { passive: false, capture: true }
         );
       });
 
       noBtn.addEventListener("pointerenter", (e) => {
-        hopAway(e.clientX, e.clientY);
+        dodgeTo(e.clientX, e.clientY);
       });
 
-      window.addEventListener("resize", () => {
-        if (!noBtn.style.left) return;
-        const nx = parseFloat(noBtn.style.left);
-        const ny = parseFloat(noBtn.style.top);
-        if (!Number.isNaN(nx) && !Number.isNaN(ny)) placeNoCenter(nx, ny, 0);
-      });
+      applyNoTransform();
 
       /* ---- Yes ---- */
       yesBtn.addEventListener("click", () => {
         saidYes = true;
         document.body.classList.add("love-mode");
         yesBtn.classList.add("is-pressed");
-        spawnHearts(12);
+        spawnHearts(14);
         window.setTimeout(() => show("date"), 280);
       });
 
