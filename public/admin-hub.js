@@ -199,6 +199,11 @@
       "Intimate play": "💞",
       "Board night": "♟️",
       "Couch co-op": "🎮",
+      "Getting comfortable": "🕊️",
+      "Know you better": "🔍",
+      "Deep bond": "🌊",
+      "Arranged → bond": "🪷",
+      "Heart & heat": "🌶️",
     };
     return map[kicker] || "✨";
   }
