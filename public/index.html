@@ -983,6 +983,9 @@
       const state = { date: null, place: null, answers: [], phase: "kiss" };
 
       const MAX_QUESTIONS = 6;
+      // Shuffled rounds (Dec 12 kiss mix + Bangalore plans) stay short
+      const SHUFFLE_MIN = 2;
+      const SHUFFLE_MAX = 3;
 
       /* Per-day kiss / hug questions (No runs away) — capped at 6 */
       const DAY_QUESTIONS = {
@@ -1071,6 +1074,10 @@
         return arr;
       }
 
+      function shuffleCount() {
+        return SHUFFLE_MIN + Math.floor(Math.random() * (SHUFFLE_MAX - SHUFFLE_MIN + 1));
+      }
+
       function jumbleAllQuestions() {
         const seen = {};
         const all = [];
@@ -1081,15 +1088,15 @@
             all.push(q);
           });
         });
-        return shuffle(all).slice(0, MAX_QUESTIONS);
+        return shuffle(all).slice(0, shuffleCount());
       }
 
       function wantsActivities(day) {
         return [7, 8, 9, 10, 11, 12].indexOf(day) !== -1;
       }
 
-      function takeSix(list) {
-        return shuffle(list).slice(0, MAX_QUESTIONS);
+      function takeShuffledFew(list) {
+        return shuffle(list).slice(0, shuffleCount());
       }
 
       const panels = {
@@ -1444,7 +1451,7 @@
       function startActivitiesForDate() {
         state.phase = "activities";
         setQuestionMode("activities");
-        activeQuestions = takeSix(BANGALORE_ACTIVITIES);
+        activeQuestions = takeShuffledFew(BANGALORE_ACTIVITIES);
         qIndex = 0;
       }
 
