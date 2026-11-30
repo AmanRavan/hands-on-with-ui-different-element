@@ -81,6 +81,74 @@
       --grain: rgba(255, 255, 255, 0.03);
     }
 
+    [data-theme="sunset"] {
+      --bg1: #fff4ea;
+      --bg2: #ffd4a8;
+      --bg3: #ffb38a;
+      --ink: #2a1810;
+      --muted: #7a4e3a;
+      --accent: #e85d4c;
+      --accent-soft: #ff9a7a;
+      --yes: #2f6f5e;
+      --yes-ink: #f4fff9;
+      --no: #a33b4a;
+      --panel: rgba(255, 255, 255, 0.55);
+      --ring: rgba(232, 93, 76, 0.35);
+      --grain: rgba(42, 24, 16, 0.04);
+    }
+
+    [data-theme="lavender"] {
+      --bg1: #f7f2ff;
+      --bg2: #e4d4ff;
+      --bg3: #d4c0f0;
+      --ink: #221833;
+      --muted: #5e4a78;
+      --accent: #7b5ea7;
+      --accent-soft: #b8a0d9;
+      --yes: #3d6b5a;
+      --yes-ink: #f4fff9;
+      --no: #8a3a5a;
+      --panel: rgba(255, 255, 255, 0.55);
+      --ring: rgba(123, 94, 167, 0.35);
+      --grain: rgba(34, 24, 51, 0.04);
+    }
+
+    [data-theme="candy"] {
+      --bg1: #fff0f7;
+      --bg2: #ffc2e0;
+      --bg3: #ffd6a8;
+      --ink: #2a1220;
+      --muted: #7a4060;
+      --accent: #ff5e9c;
+      --accent-soft: #ff9ec4;
+      --yes: #2f6f5e;
+      --yes-ink: #f4fff9;
+      --no: #a33b5a;
+      --panel: rgba(255, 255, 255, 0.55);
+      --ring: rgba(255, 94, 156, 0.35);
+      --grain: rgba(42, 18, 32, 0.04);
+    }
+
+    [data-theme="mint"] {
+      --bg1: #f0fbf8;
+      --bg2: #c9f5e8;
+      --bg3: #b8e0d2;
+      --ink: #102820;
+      --muted: #3d6b5c;
+      --accent: #2a9d8f;
+      --accent-soft: #7ecfc3;
+      --yes: #1a6b5a;
+      --yes-ink: #f2fffb;
+      --no: #8b4a3c;
+      --panel: rgba(255, 255, 255, 0.55);
+      --ring: rgba(42, 157, 143, 0.35);
+      --grain: rgba(16, 40, 32, 0.04);
+    }
+
+    [data-theme="custom"] {
+      /* filled by JS from RGB picker */
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -142,7 +210,9 @@
 
     .swatches {
       display: flex;
+      flex-wrap: wrap;
       gap: 0.4rem;
+      max-width: 9.5rem;
     }
 
     .swatch {
@@ -152,6 +222,9 @@
       border: 2px solid color-mix(in srgb, var(--ink) 15%, transparent);
       cursor: pointer;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
+      padding: 0;
+      appearance: none;
+      -webkit-appearance: none;
     }
 
     .swatch:hover,
@@ -169,6 +242,68 @@
     .swatch[data-theme-btn="ocean"] { background: linear-gradient(135deg, #b8dce8, #1d6f86); }
     .swatch[data-theme-btn="forest"] { background: linear-gradient(135deg, #c8ddb8, #3d6b3a); }
     .swatch[data-theme-btn="midnight"] { background: linear-gradient(135deg, #2a3550, #e8a87c); }
+    .swatch[data-theme-btn="sunset"] { background: linear-gradient(135deg, #ffd4a8, #e85d4c); }
+    .swatch[data-theme-btn="lavender"] { background: linear-gradient(135deg, #e4d4ff, #7b5ea7); }
+    .swatch[data-theme-btn="candy"] { background: linear-gradient(135deg, #ffc2e0, #ff5e9c); }
+    .swatch[data-theme-btn="mint"] { background: linear-gradient(135deg, #c9f5e8, #2a9d8f); }
+
+    .rgb-box {
+      margin-top: 0.15rem;
+      padding-top: 0.45rem;
+      border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      min-width: 9.5rem;
+    }
+
+    .rgb-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .rgb-row label {
+      width: 0.85rem;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .rgb-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      height: 0.9rem;
+    }
+
+    .rgb-hex {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .rgb-hex input[type="color"] {
+      width: 1.55rem;
+      height: 1.55rem;
+      border: 2px solid color-mix(in srgb, var(--ink) 15%, transparent);
+      border-radius: 50%;
+      padding: 0;
+      background: none;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .rgb-hex input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    .rgb-hex input[type="color"]::-webkit-color-swatch {
+      border: none;
+      border-radius: 50%;
+    }
+
+    .rgb-hex code {
+      font-size: 0.68rem;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
 
     main {
       position: relative;
@@ -841,6 +976,29 @@
       <button type="button" class="swatch" data-theme-btn="ocean" aria-label="Ocean palette" aria-pressed="false" title="Ocean"></button>
       <button type="button" class="swatch" data-theme-btn="forest" aria-label="Forest palette" aria-pressed="false" title="Forest"></button>
       <button type="button" class="swatch" data-theme-btn="midnight" aria-label="Midnight palette" aria-pressed="false" title="Midnight"></button>
+      <button type="button" class="swatch" data-theme-btn="sunset" aria-label="Sunset palette" aria-pressed="false" title="Sunset"></button>
+      <button type="button" class="swatch" data-theme-btn="lavender" aria-label="Lavender palette" aria-pressed="false" title="Lavender"></button>
+      <button type="button" class="swatch" data-theme-btn="candy" aria-label="Candy palette" aria-pressed="false" title="Candy"></button>
+      <button type="button" class="swatch" data-theme-btn="mint" aria-label="Mint palette" aria-pressed="false" title="Mint"></button>
+    </div>
+    <div class="rgb-box" aria-label="Custom RGB">
+      <span>RGB</span>
+      <div class="rgb-hex">
+        <input type="color" id="rgb-color" value="#c45c7a" title="Pick any color" aria-label="Color picker" />
+        <code id="rgb-hex-label">#c45c7a</code>
+      </div>
+      <div class="rgb-row">
+        <label for="rgb-r">R</label>
+        <input type="range" id="rgb-r" min="0" max="255" value="196" />
+      </div>
+      <div class="rgb-row">
+        <label for="rgb-g">G</label>
+        <input type="range" id="rgb-g" min="0" max="255" value="92" />
+      </div>
+      <div class="rgb-row">
+        <label for="rgb-b">B</label>
+        <input type="range" id="rgb-b" min="0" max="255" value="122" />
+      </div>
     </div>
   </div>
 
@@ -1123,20 +1281,163 @@
         if (name === "place" && placeRunaway) placeRunaway.reset();
       }
 
-      /* ---- Palette ---- */
+      /* ---- Palette + RGB custom ---- */
+      function clamp(n, a, b) {
+        return Math.max(a, Math.min(b, n));
+      }
+
+      function hexToRgb(hex) {
+        const h = String(hex || "").replace("#", "");
+        const full = h.length === 3
+          ? h.split("").map(function (c) { return c + c; }).join("")
+          : h;
+        const n = parseInt(full, 16);
+        if (!Number.isFinite(n)) return { r: 196, g: 92, b: 122 };
+        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+      }
+
+      function rgbToHex(r, g, b) {
+        return (
+          "#" +
+          [r, g, b]
+            .map(function (v) {
+              return clamp(Math.round(v), 0, 255).toString(16).padStart(2, "0");
+            })
+            .join("")
+        );
+      }
+
+      function rgbToHsl(r, g, b) {
+        r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        let h = 0;
+        let s = 0;
+        const l = (max + min) / 2;
+        if (max !== min) {
+          const d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          switch (max) {
+            case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+            case g: h = (b - r) / d + 2; break;
+            default: h = (r - g) / d + 4; break;
+          }
+          h /= 6;
+        }
+        return { h: h * 360, s: s * 100, l: l * 100 };
+      }
+
+      function hslToRgb(h, s, l) {
+        h = ((h % 360) + 360) % 360;
+        s = clamp(s, 0, 100) / 100;
+        l = clamp(l, 0, 100) / 100;
+        if (s === 0) {
+          const v = Math.round(l * 255);
+          return { r: v, g: v, b: v };
+        }
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const p = 2 * l - q;
+        const hk = h / 360;
+        function t(x) {
+          if (x < 0) x += 1;
+          if (x > 1) x -= 1;
+          if (x < 1 / 6) return p + (q - p) * 6 * x;
+          if (x < 1 / 2) return q;
+          if (x < 2 / 3) return p + (q - p) * (2 / 3 - x) * 6;
+          return p;
+        }
+        return {
+          r: Math.round(t(hk + 1 / 3) * 255),
+          g: Math.round(t(hk) * 255),
+          b: Math.round(t(hk - 1 / 3) * 255),
+        };
+      }
+
+      function hslCss(h, s, l) {
+        const c = hslToRgb(h, s, l);
+        return rgbToHex(c.r, c.g, c.b);
+      }
+
+      function clearCustomVars() {
+        [
+          "--bg1", "--bg2", "--bg3", "--ink", "--muted", "--accent",
+          "--accent-soft", "--yes", "--yes-ink", "--no", "--panel",
+          "--ring", "--grain",
+        ].forEach(function (k) {
+          document.body.style.removeProperty(k);
+        });
+      }
+
+      function applyCustomRgb(r, g, b) {
+        r = clamp(r, 0, 255);
+        g = clamp(g, 0, 255);
+        b = clamp(b, 0, 255);
+        const hsl = rgbToHsl(r, g, b);
+        const dark = hsl.l < 42;
+        const root = document.body.style;
+
+        document.body.setAttribute("data-theme", "custom");
+        root.setProperty("--bg1", dark ? hslCss(hsl.h, 28, 12) : hslCss(hsl.h, Math.min(40, hsl.s), 96));
+        root.setProperty("--bg2", dark ? hslCss(hsl.h, 35, 22) : hslCss(hsl.h, Math.min(55, hsl.s + 8), 86));
+        root.setProperty("--bg3", dark ? hslCss(hsl.h + 25, 30, 28) : hslCss(hsl.h + 28, Math.min(50, hsl.s), 82));
+        root.setProperty("--ink", dark ? hslCss(hsl.h, 12, 92) : hslCss(hsl.h, 28, 14));
+        root.setProperty("--muted", dark ? hslCss(hsl.h, 14, 72) : hslCss(hsl.h, 22, 38));
+        root.setProperty("--accent", rgbToHex(r, g, b));
+        root.setProperty("--accent-soft", hslCss(hsl.h, Math.min(70, hsl.s + 10), dark ? 55 : 72));
+        root.setProperty("--yes", dark ? "#5a9e7e" : "#2f6f5e");
+        root.setProperty("--yes-ink", dark ? "#0e1a14" : "#f4fff9");
+        root.setProperty("--no", dark ? "#c46b6b" : "#8a3a4a");
+        root.setProperty("--panel", dark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.55)");
+        root.setProperty("--ring", "rgba(" + r + "," + g + "," + b + ",0.35)");
+        root.setProperty("--grain", dark ? "rgba(255,255,255,0.03)" : "rgba(42,26,31,0.04)");
+
+        document.querySelectorAll("[data-theme-btn]").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", "false");
+        });
+      }
+
+      const rgbColor = document.getElementById("rgb-color");
+      const rgbR = document.getElementById("rgb-r");
+      const rgbG = document.getElementById("rgb-g");
+      const rgbB = document.getElementById("rgb-b");
+      const rgbHexLabel = document.getElementById("rgb-hex-label");
+
+      function syncRgbUi(r, g, b, fromPicker) {
+        rgbR.value = String(r);
+        rgbG.value = String(g);
+        rgbB.value = String(b);
+        const hex = rgbToHex(r, g, b);
+        if (!fromPicker) rgbColor.value = hex;
+        rgbHexLabel.textContent = hex;
+      }
+
+      function onRgbChange(fromPicker) {
+        const r = Number(rgbR.value);
+        const g = Number(rgbG.value);
+        const b = Number(rgbB.value);
+        syncRgbUi(r, g, b, fromPicker);
+        applyCustomRgb(r, g, b);
+      }
+
+      rgbR.addEventListener("input", function () { onRgbChange(false); });
+      rgbG.addEventListener("input", function () { onRgbChange(false); });
+      rgbB.addEventListener("input", function () { onRgbChange(false); });
+      rgbColor.addEventListener("input", function () {
+        const c = hexToRgb(rgbColor.value);
+        syncRgbUi(c.r, c.g, c.b, true);
+        applyCustomRgb(c.r, c.g, c.b);
+      });
+
       document.querySelectorAll("[data-theme-btn]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const theme = btn.getAttribute("data-theme-btn");
+          clearCustomVars();
           document.body.setAttribute("data-theme", theme);
           document.querySelectorAll("[data-theme-btn]").forEach((b) => {
             b.setAttribute("aria-pressed", String(b === btn));
           });
         });
       });
-
-      function clamp(n, a, b) {
-        return Math.max(a, Math.min(b, n));
-      }
 
       /**
        * Reusable runaway No — stays inside a .play-area, cycles reason labels.
