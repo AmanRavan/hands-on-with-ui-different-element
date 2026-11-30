@@ -112,6 +112,11 @@
         "<span class='g-kicker'>Link</span>" +
         "<span class='g-title'>Aperi couple games</span>" +
         "<span class='g-desc'>Source list of the 21 games.</span>" +
+        "<span class='g-actions'><span>Open ↗</span></span></button>" +
+        "<button type='button' class='admin-game-card' data-href='https://lovebae.app/blog/hot-couple-games'>" +
+        "<span class='g-kicker'>Link</span>" +
+        "<span class='g-title'>Lovebae hot games</span>" +
+        "<span class='g-desc'>Hot & flirty list inspiration.</span>" +
         "<span class='g-actions'><span>Open ↗</span></span></button>"
     );
 
