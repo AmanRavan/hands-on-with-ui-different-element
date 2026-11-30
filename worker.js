@@ -87,7 +87,7 @@ async function handleSubmit(request, env) {
 
   const answers = [];
   if (Array.isArray(body.answers)) {
-    for (const row of body.answers.slice(0, 12)) {
+    for (const row of body.answers.slice(0, 24)) {
       const question = clip(row && row.question, 160);
       const answer = clip(row && row.answer, 8);
       if (!question) continue;
