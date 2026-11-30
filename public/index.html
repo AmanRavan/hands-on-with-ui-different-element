@@ -1161,7 +1161,13 @@
           "Hand kiss?",
           "Cheek kiss?",
           "Neck kiss?",
+          "Shoulder kiss?",
+          "Arms kiss?",
+          "Collarbone kiss?",
+          "Back kiss?",
+          "Waist kiss?",
           "A tight hug?",
+          "Kisses on all body parts you're okay with?",
         ],
         8: [
           "Cuddle?",
@@ -1743,7 +1749,8 @@
         if (day === 12) {
           activeQuestions = jumbleAllQuestions();
         } else {
-          activeQuestions = (DAY_QUESTIONS[day] || []).slice(0, MAX_QUESTIONS);
+          // Dec 7 keeps the full body-kiss ladder; other fixed days stay as listed
+          activeQuestions = (DAY_QUESTIONS[day] || []).slice();
         }
         state.answers = [];
         qIndex = 0;
