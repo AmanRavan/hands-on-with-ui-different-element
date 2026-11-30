@@ -4,7 +4,9 @@
  */
 
 const INDEX_KEY = "index";
+const GAME_INDEX_KEY = "game:index";
 const MAX_RESPONSES = 500;
+const MAX_GAMES = 200;
 
 function json(data, status = 200, extra = {}) {
   return new Response(JSON.stringify(data), {
@@ -187,6 +189,69 @@ async function handleList(request, env) {
   return json({ ok: true, count: responses.length, responses });
 }
 
+async function requireAdmin(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  return checkToken(env, token);
+}
+
+async function handleGameSubmit(request, env) {
+  if (!env.RESPONSES) {
+    return json({ ok: false, error: "storage_not_configured" }, 503);
+  }
+  if (!(await requireAdmin(request, env))) {
+    return json({ ok: false, error: "unauthorized" }, 401);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: "invalid_json" }, 400);
+  }
+
+  const game = clip(body.game, 40);
+  if (!game) {
+    return json({ ok: false, error: "invalid_game" }, 400);
+  }
+
+  const answers = [];
+  if (Array.isArray(body.answers)) {
+    for (const row of body.answers.slice(0, 40)) {
+      const question = clip(row && row.question, 240);
+      const answer = clip(row && row.answer, 600);
+      if (!question || !answer) continue;
+      answers.push({ question, answer });
+    }
+  }
+
+  const id = crypto.randomUUID();
+  const record = {
+    id,
+    type: "game",
+    game,
+    answers,
+    createdAt: new Date().toISOString(),
+    userAgent: clip(request.headers.get("User-Agent"), 240),
+    country: clip(request.cf && request.cf.country, 8),
+  };
+
+  await env.RESPONSES.put("g:" + id, JSON.stringify(record));
+
+  let index = [];
+  try {
+    index = JSON.parse((await env.RESPONSES.get(GAME_INDEX_KEY)) || "[]");
+    if (!Array.isArray(index)) index = [];
+  } catch {
+    index = [];
+  }
+  index.unshift(id);
+  if (index.length > MAX_GAMES) index = index.slice(0, MAX_GAMES);
+  await env.RESPONSES.put(GAME_INDEX_KEY, JSON.stringify(index));
+
+  return json({ ok: true, id });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -199,6 +264,9 @@ export default {
     }
     if (url.pathname === "/api/admin/responses" && request.method === "GET") {
       return handleList(request, env);
+    }
+    if (url.pathname === "/api/admin/game" && request.method === "POST") {
+      return handleGameSubmit(request, env);
     }
     if (url.pathname.startsWith("/api/")) {
       return json({ ok: false, error: "not_found" }, 404);

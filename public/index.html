@@ -821,8 +821,8 @@
     }
 
     .admin-sheet {
-      width: min(720px, 100%);
-      max-height: min(82vh, 640px);
+      width: min(860px, 100%);
+      max-height: min(90vh, 780px);
       overflow: auto;
       background: color-mix(in srgb, var(--bg1) 92%, #fff);
       color: var(--ink);
@@ -831,6 +831,145 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
       padding: 1.15rem 1.2rem 1.35rem;
       animation: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .admin-back {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0.2rem 0;
+      margin-bottom: 0.65rem;
+    }
+
+    .admin-back:hover { color: var(--ink); }
+
+    .admin-game-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.35rem;
+    }
+
+    .admin-game-card {
+      text-align: left;
+      font: inherit;
+      border-radius: 1rem;
+      border: 1.5px solid color-mix(in srgb, var(--ink) 12%, transparent);
+      background: var(--panel);
+      color: var(--ink);
+      padding: 1rem 0.95rem;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .admin-game-card:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 10px 22px color-mix(in srgb, var(--accent) 16%, transparent);
+    }
+
+    .admin-game-card:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .admin-game-card .g-kicker {
+      display: block;
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .admin-game-card .g-title {
+      display: block;
+      font-family: "Fraunces", serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      line-height: 1.25;
+    }
+
+    .admin-game-card .g-desc {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .tq-progress {
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 0.55rem;
+    }
+
+    .tq-question {
+      font-family: "Fraunces", serif;
+      font-size: clamp(1.15rem, 3.5vw, 1.45rem);
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 0.85rem;
+      text-wrap: balance;
+    }
+
+    .tq-answer {
+      width: 100%;
+      font: inherit;
+      min-height: 6.5rem;
+      padding: 0.85rem 1rem;
+      border-radius: 0.85rem;
+      border: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+      background: var(--panel);
+      color: var(--ink);
+      resize: vertical;
+      box-sizing: border-box;
+      margin-bottom: 0.75rem;
+    }
+
+    .tq-answer:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--ring);
+    }
+
+    .tq-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .tq-done {
+      margin-top: 0.5rem;
+    }
+
+    .tq-done ul {
+      margin: 0.75rem 0 0;
+      padding: 0;
+      list-style: none;
+      max-height: 40vh;
+      overflow: auto;
+    }
+
+    .tq-done li {
+      padding: 0.55rem 0;
+      border-bottom: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .tq-done li strong {
+      color: var(--ink);
+      font-weight: 600;
     }
 
     [data-theme="midnight"] .admin-sheet {
@@ -1165,7 +1304,7 @@
   <div class="admin-overlay" id="admin-overlay" aria-hidden="true">
     <div class="admin-sheet" role="dialog" aria-modal="true" aria-labelledby="admin-title">
       <div class="admin-sheet-head">
-        <h2 id="admin-title">Responses</h2>
+        <h2 id="admin-title">Dashboard</h2>
         <button type="button" class="admin-close" id="admin-close" aria-label="Close">×</button>
       </div>
 
@@ -1179,28 +1318,62 @@
       </div>
 
       <div id="admin-dash" class="admin-hidden">
-        <div class="admin-actions" style="justify-content: space-between;">
-          <p class="admin-stats" id="admin-stats" style="margin:0;">—</p>
-          <div style="display:flex;gap:0.45rem;">
+        <div class="admin-actions" style="justify-content: flex-end;">
+          <button type="button" class="admin-btn ghost" id="admin-logout">Log out</button>
+        </div>
+
+        <!-- Hub: pick a tool / game -->
+        <div id="admin-view-home">
+          <p class="admin-stats" style="margin-top:0;">Games &amp; tools — add more anytime.</p>
+          <div class="admin-game-grid" id="admin-game-grid"></div>
+        </div>
+
+        <!-- Date ask responses -->
+        <div id="admin-view-responses" class="admin-hidden">
+          <button type="button" class="admin-back" id="admin-back-responses">← Dashboard</button>
+          <div class="admin-actions" style="justify-content: space-between;">
+            <p class="admin-stats" id="admin-stats" style="margin:0;">—</p>
             <button type="button" class="admin-btn ghost" id="admin-refresh">Refresh</button>
-            <button type="button" class="admin-btn ghost" id="admin-logout">Log out</button>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>When</th>
+                  <th>Date</th>
+                  <th>Place</th>
+                  <th>No tries</th>
+                  <th>Answers</th>
+                  <th>Meta</th>
+                </tr>
+              </thead>
+              <tbody id="admin-rows"></tbody>
+            </table>
+            <p class="admin-empty admin-hidden" id="admin-empty">No responses yet.</p>
           </div>
         </div>
-        <div class="admin-table-wrap">
-          <table class="admin-table">
-            <thead>
-              <tr>
-                <th>When</th>
-                <th>Date</th>
-                <th>Place</th>
-                <th>No tries</th>
-                <th>Answers</th>
-                <th>Meta</th>
-              </tr>
-            </thead>
-            <tbody id="admin-rows"></tbody>
-          </table>
-          <p class="admin-empty admin-hidden" id="admin-empty">No responses yet.</p>
+
+        <!-- Game: Twenty Soft Questions -->
+        <div id="admin-view-twenty" class="admin-hidden">
+          <button type="button" class="admin-back" id="admin-back-twenty">← Dashboard</button>
+          <div id="tq-play">
+            <p class="tq-progress" id="tq-progress">Question 1 of 20</p>
+            <p class="tq-question" id="tq-question">—</p>
+            <textarea id="tq-answer" class="tq-answer" maxlength="600" placeholder="Answer in your style…"></textarea>
+            <div class="tq-actions">
+              <button type="button" class="admin-btn" id="tq-save">Save &amp; next</button>
+              <button type="button" class="admin-btn ghost" id="tq-skip">Skip</button>
+              <button type="button" class="admin-btn ghost" id="tq-restart">Restart</button>
+            </div>
+          </div>
+          <div id="tq-done" class="tq-done admin-hidden">
+            <p class="admin-stats" style="margin:0;">All done — nice conversation.</p>
+            <ul id="tq-summary"></ul>
+            <div class="tq-actions" style="margin-top:0.85rem;">
+              <button type="button" class="admin-btn" id="tq-again">Play again</button>
+              <button type="button" class="admin-btn ghost" id="tq-to-dash">Back to dashboard</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -2243,40 +2416,71 @@
         }
       }
 
-      /* ---- Admin panel (bottom-right lock) ---- */
+      /* ---- Admin dashboard (games hub) ---- */
       const TOKEN_KEY = "date_admin_token";
       const overlay = document.getElementById("admin-overlay");
       const adminLogin = document.getElementById("admin-login");
       const adminDash = document.getElementById("admin-dash");
       const adminErr = document.getElementById("admin-err");
+      const adminTitle = document.getElementById("admin-title");
       const adminRows = document.getElementById("admin-rows");
       const adminEmpty = document.getElementById("admin-empty");
       const adminStats = document.getElementById("admin-stats");
+      const viewHome = document.getElementById("admin-view-home");
+      const viewResponses = document.getElementById("admin-view-responses");
+      const viewTwenty = document.getElementById("admin-view-twenty");
+
+      /* Add more games here later — dashboard renders from this list */
+      const ADMIN_GAMES = [
+        {
+          id: "responses",
+          kicker: "Tool",
+          title: "Date responses",
+          desc: "See what she answered on the Dec date flow.",
+        },
+        {
+          id: "twenty",
+          kicker: "Game",
+          title: "Twenty Soft Questions",
+          desc: "Know-each-other prompts — answer in your style.",
+        },
+        {
+          id: "soon",
+          kicker: "Soon",
+          title: "More games",
+          desc: "Coupon book, daily letters, would-you-rather…",
+          disabled: true,
+        },
+      ];
+
+      const TWENTY_QUESTIONS = [
+        "If you could change one thing in your life tomorrow, what would it be — and why?",
+        "What do you catch yourself thinking about most on a normal day?",
+        "If your life had a soundtrack genre, what would it be?",
+        "What small things bring you the most quiet joy?",
+        "What are you most proud of so far — and who helped?",
+        "Where do you feel most like yourself?",
+        "What do you look forward to in a regular day?",
+        "Three wishes — no rules. What are they?",
+        "What’s a soft regret you’d still like to rewrite?",
+        "Describe your ideal romantic evening with me.",
+        "What belief sometimes gets in the way of a dream?",
+        "Name two things you appreciate about us — and why they matter.",
+        "When do you feel most unsure or small?",
+        "What’s something outdoors you’d love to try together?",
+        "Which country sits at the top of your want-to-visit list?",
+        "Who did you admire most as a kid?",
+        "What do you wish you’d learned from your parents?",
+        "Name three things that light up your imagination.",
+        "What money/future question feels hard to ask out loud?",
+        "What do you love spending on — guilt-free?",
+      ];
+
+      let tqIndex = 0;
+      let tqAnswers = [];
 
       function adminToken() {
         return sessionStorage.getItem(TOKEN_KEY) || "";
-      }
-
-      function openAdmin() {
-        overlay.classList.add("open");
-        overlay.setAttribute("aria-hidden", "false");
-        if (adminToken()) {
-          showAdminDash(true);
-          loadAdmin();
-        } else {
-          showAdminDash(false);
-          window.setTimeout(() => document.getElementById("admin-pin").focus(), 50);
-        }
-      }
-
-      function closeAdmin() {
-        overlay.classList.remove("open");
-        overlay.setAttribute("aria-hidden", "true");
-      }
-
-      function showAdminDash(on) {
-        adminLogin.classList.toggle("admin-hidden", on);
-        adminDash.classList.toggle("admin-hidden", !on);
       }
 
       function escapeHtml(s) {
@@ -2287,6 +2491,70 @@
           .replace(/"/g, "&quot;");
       }
 
+      function showAdminDash(on) {
+        adminLogin.classList.toggle("admin-hidden", on);
+        adminDash.classList.toggle("admin-hidden", !on);
+      }
+
+      function showAdminView(name) {
+        viewHome.classList.toggle("admin-hidden", name !== "home");
+        viewResponses.classList.toggle("admin-hidden", name !== "responses");
+        viewTwenty.classList.toggle("admin-hidden", name !== "twenty");
+        if (name === "home") adminTitle.textContent = "Dashboard";
+        if (name === "responses") adminTitle.textContent = "Date responses";
+        if (name === "twenty") adminTitle.textContent = "Twenty Soft Questions";
+      }
+
+      function renderGameGrid() {
+        const grid = document.getElementById("admin-game-grid");
+        grid.innerHTML = ADMIN_GAMES.map(function (g) {
+          return (
+            "<button type='button' class='admin-game-card' data-game='" +
+            escapeHtml(g.id) +
+            "'" +
+            (g.disabled ? " disabled" : "") +
+            ">" +
+            "<span class='g-kicker'>" + escapeHtml(g.kicker) + "</span>" +
+            "<span class='g-title'>" + escapeHtml(g.title) + "</span>" +
+            "<span class='g-desc'>" + escapeHtml(g.desc) + "</span>" +
+            "</button>"
+          );
+        }).join("");
+        grid.querySelectorAll("[data-game]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const id = btn.getAttribute("data-game");
+            if (id === "responses") {
+              showAdminView("responses");
+              loadResponses();
+            } else if (id === "twenty") {
+              showAdminView("twenty");
+              startTwenty();
+            }
+          });
+        });
+      }
+
+      function openAdmin() {
+        overlay.classList.add("open");
+        overlay.setAttribute("aria-hidden", "false");
+        if (adminToken()) {
+          showAdminDash(true);
+          showAdminView("home");
+          renderGameGrid();
+        } else {
+          showAdminDash(false);
+          adminTitle.textContent = "Admin";
+          window.setTimeout(function () {
+            document.getElementById("admin-pin").focus();
+          }, 50);
+        }
+      }
+
+      function closeAdmin() {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+      }
+
       async function adminSignIn() {
         adminErr.textContent = "";
         const pin = document.getElementById("admin-pin").value;
@@ -2295,7 +2563,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ pin }),
         });
-        const data = await res.json().catch(() => ({}));
+        const data = await res.json().catch(function () { return {}; });
         if (!res.ok || !data.ok) {
           adminErr.textContent = "Wrong PIN.";
           return;
@@ -2303,10 +2571,11 @@
         sessionStorage.setItem(TOKEN_KEY, data.token);
         document.getElementById("admin-pin").value = "";
         showAdminDash(true);
-        loadAdmin();
+        showAdminView("home");
+        renderGameGrid();
       }
 
-      async function loadAdmin() {
+      async function loadResponses() {
         adminStats.textContent = "Loading…";
         adminRows.innerHTML = "";
         adminEmpty.classList.add("admin-hidden");
@@ -2316,10 +2585,11 @@
         if (res.status === 401) {
           sessionStorage.removeItem(TOKEN_KEY);
           showAdminDash(false);
+          adminTitle.textContent = "Admin";
           adminErr.textContent = "Session expired — sign in again.";
           return;
         }
-        const data = await res.json().catch(() => ({}));
+        const data = await res.json().catch(function () { return {}; });
         if (!data.ok) {
           adminStats.textContent = "Could not load responses.";
           return;
@@ -2332,7 +2602,7 @@
           return;
         }
         adminRows.innerHTML = list
-          .map((r) => {
+          .map(function (r) {
             const when = r.createdAt ? new Date(r.createdAt).toLocaleString() : "—";
             const tries = r.escapes != null ? r.escapes : r.tries;
             const meta = [r.country, (r.userAgent || "").slice(0, 40)]
@@ -2371,22 +2641,108 @@
           .join("");
       }
 
+      function tqShowPlay() {
+        document.getElementById("tq-play").classList.remove("admin-hidden");
+        document.getElementById("tq-done").classList.add("admin-hidden");
+      }
+
+      function tqShowDone() {
+        document.getElementById("tq-play").classList.add("admin-hidden");
+        document.getElementById("tq-done").classList.remove("admin-hidden");
+        document.getElementById("tq-summary").innerHTML = tqAnswers
+          .map(function (a) {
+            return (
+              "<li>" +
+              escapeHtml(a.question) +
+              "<br><strong>" +
+              escapeHtml(a.answer) +
+              "</strong></li>"
+            );
+          })
+          .join("");
+      }
+
+      function renderTwenty() {
+        const q = TWENTY_QUESTIONS[tqIndex];
+        document.getElementById("tq-progress").textContent =
+          "Question " + (tqIndex + 1) + " of " + TWENTY_QUESTIONS.length;
+        document.getElementById("tq-question").textContent = q;
+        const box = document.getElementById("tq-answer");
+        box.value = "";
+        box.focus();
+      }
+
+      function startTwenty() {
+        tqIndex = 0;
+        tqAnswers = [];
+        tqShowPlay();
+        renderTwenty();
+      }
+
+      function advanceTwenty(answerText) {
+        tqAnswers.push({
+          question: TWENTY_QUESTIONS[tqIndex],
+          answer: answerText,
+        });
+        tqIndex += 1;
+        if (tqIndex >= TWENTY_QUESTIONS.length) {
+          tqShowDone();
+          fetch("/api/admin/game", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + adminToken(),
+            },
+            body: JSON.stringify({
+              game: "twenty",
+              answers: tqAnswers,
+            }),
+          }).catch(function () { /* ignore */ });
+          return;
+        }
+        renderTwenty();
+      }
+
+      document.getElementById("tq-save").addEventListener("click", function () {
+        const raw = String(document.getElementById("tq-answer").value || "").trim();
+        if (!raw) {
+          document.getElementById("tq-answer").focus();
+          return;
+        }
+        advanceTwenty(raw.slice(0, 600));
+      });
+      document.getElementById("tq-skip").addEventListener("click", function () {
+        advanceTwenty("(skipped)");
+      });
+      document.getElementById("tq-restart").addEventListener("click", startTwenty);
+      document.getElementById("tq-again").addEventListener("click", startTwenty);
+      document.getElementById("tq-to-dash").addEventListener("click", function () {
+        showAdminView("home");
+      });
+      document.getElementById("admin-back-responses").addEventListener("click", function () {
+        showAdminView("home");
+      });
+      document.getElementById("admin-back-twenty").addEventListener("click", function () {
+        showAdminView("home");
+      });
+
       document.getElementById("admin-fab").addEventListener("click", openAdmin);
       document.getElementById("admin-close").addEventListener("click", closeAdmin);
-      overlay.addEventListener("click", (e) => {
+      overlay.addEventListener("click", function (e) {
         if (e.target === overlay) closeAdmin();
       });
-      document.addEventListener("keydown", (e) => {
+      document.addEventListener("keydown", function (e) {
         if (e.key === "Escape" && overlay.classList.contains("open")) closeAdmin();
       });
       document.getElementById("admin-login-btn").addEventListener("click", adminSignIn);
-      document.getElementById("admin-pin").addEventListener("keydown", (e) => {
+      document.getElementById("admin-pin").addEventListener("keydown", function (e) {
         if (e.key === "Enter") adminSignIn();
       });
-      document.getElementById("admin-refresh").addEventListener("click", loadAdmin);
-      document.getElementById("admin-logout").addEventListener("click", () => {
+      document.getElementById("admin-refresh").addEventListener("click", loadResponses);
+      document.getElementById("admin-logout").addEventListener("click", function () {
         sessionStorage.removeItem(TOKEN_KEY);
         showAdminDash(false);
+        adminTitle.textContent = "Admin";
       });
     })();
   </script>
