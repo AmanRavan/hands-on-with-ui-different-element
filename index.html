@@ -91,7 +91,7 @@
         radial-gradient(ellipse 80% 60% at 100% 100%, var(--bg3), transparent 50%),
         linear-gradient(160deg, var(--bg1), var(--bg2) 55%, var(--bg3));
       background-attachment: fixed;
-      overflow-x: hidden;
+      overflow: hidden;
       transition: color 0.45s ease, background 0.45s ease;
     }
 
@@ -210,7 +210,7 @@
       justify-content: center;
       align-items: center;
       gap: 1.25rem;
-      min-height: 4.5rem;
+      min-height: 5.5rem;
       margin-top: 0.5rem;
       animation: rise 0.8s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
@@ -232,28 +232,70 @@
     }
 
     .btn-yes {
+      position: relative;
+      z-index: 6;
       background: var(--yes);
       color: var(--yes-ink);
       box-shadow: 0 10px 28px color-mix(in srgb, var(--yes) 30%, transparent);
+      animation: yesIdle 2.4s ease-in-out infinite;
+      transform-origin: center;
+      will-change: transform;
     }
 
-    .btn-yes:hover {
-      transform: translateY(-2px) scale(1.03);
+    .btn-yes.is-near {
+      animation: none;
+    }
+
+    .btn-yes:hover,
+    .btn-yes:focus-visible {
+      animation: none;
+      transform: translateY(-4px) scale(1.12) rotate(-2deg);
+      box-shadow: 0 16px 36px color-mix(in srgb, var(--yes) 45%, transparent);
+    }
+
+    .btn-yes.is-pressed {
+      animation: yesPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     .btn-no {
       position: absolute;
-      left: 58%;
+      left: 62%;
       top: 50%;
       transform: translate(-50%, -50%);
       background: color-mix(in srgb, var(--no) 18%, transparent);
       color: var(--no);
       border: 1.5px solid color-mix(in srgb, var(--no) 45%, transparent);
       z-index: 5;
-      transition: left 0.18s ease, top 0.18s ease, transform 0.12s ease;
-      will-change: left, top;
+      transition:
+        left 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+        top 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+        transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+        background 0.2s ease;
+      will-change: left, top, transform;
       user-select: none;
       touch-action: none;
+      min-width: 5.5rem;
+    }
+
+    .btn-no.is-fleeing {
+      background: color-mix(in srgb, var(--no) 28%, transparent);
+    }
+
+    .tease {
+      position: fixed;
+      z-index: 4;
+      pointer-events: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--muted);
+      opacity: 0;
+      transform: translate(-50%, 0);
+      transition: opacity 0.25s ease, transform 0.35s ease;
+    }
+
+    .tease.show {
+      opacity: 1;
+      transform: translate(-50%, -12px);
     }
 
     .btn-option {
@@ -443,6 +485,18 @@
       50% { transform: scale(1.04); }
     }
 
+    @keyframes yesIdle {
+      0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+      35% { transform: translateY(-5px) scale(1.04) rotate(-1.5deg); }
+      70% { transform: translateY(-2px) scale(1.02) rotate(1.5deg); }
+    }
+
+    @keyframes yesPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.2) rotate(-4deg); }
+      100% { transform: scale(1); }
+    }
+
     .brand.celebrate {
       animation: pulseSoft 1.4s ease-in-out infinite;
     }
@@ -460,6 +514,7 @@
   </div>
 
   <div class="hearts" id="hearts" aria-hidden="true"></div>
+  <div class="tease" id="tease" aria-hidden="true"></div>
 
   <main>
     <!-- Step 1: Ask -->
@@ -467,7 +522,7 @@
       <h1 class="brand" id="ask-title">A little date?</h1>
       <p class="sub">Just you, me, and one evening that doesn’t have to be complicated.</p>
       <div class="choices" id="choice-area">
-        <button type="button" class="btn btn-yes" id="btn-yes">Yes</button>
+        <button type="button" class="btn btn-yes" id="btn-yes">Yes ♥</button>
         <button type="button" class="btn btn-no" id="btn-no">No</button>
       </div>
     </section>
@@ -546,60 +601,156 @@
         });
       });
 
-      /* ---- Runaway No ---- */
+      /* ---- Playful buttons ---- */
       const noBtn = document.getElementById("btn-no");
-      const choiceArea = document.getElementById("choice-area");
-      let fleeing = false;
+      const yesBtn = document.getElementById("btn-yes");
+      const tease = document.getElementById("tease");
 
-      function moveNoAway(clientX, clientY) {
-        const pad = 16;
-        const btnW = noBtn.offsetWidth;
-        const btnH = noBtn.offsetHeight;
+      const NO_LABELS = [
+        "No", "Nope", "Nice try", "Hmm…", "Can't catch me",
+        "Almost!", "Try Yes ♥", "Still no", "Nuh-uh", "Missed!",
+      ];
+      const TEASES = [
+        "too slow!", "over here!", "not today!", "pick Yes instead ♥", "hehe",
+      ];
+
+      let noLabelIdx = 0;
+      let lastFlee = 0;
+      let teaseTimer = 0;
+
+      function safeBounds(btnW, btnH) {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
+        // Keep clear of palette (top-left) and edges
+        const left = Math.max(24 + btnW / 2, vw * 0.08);
+        const right = Math.min(vw - 24 - btnW / 2, vw * 0.92);
+        const top = Math.max(88 + btnH / 2, vh * 0.18);
+        const bottom = Math.min(vh - 24 - btnH / 2, vh * 0.88);
+        return { left, right, top, bottom, vw, vh };
+      }
 
-        const rect = noBtn.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const dx = cx - clientX;
-        const dy = cy - clientY;
-        const dist = Math.hypot(dx, dy) || 1;
+      function clamp(n, a, b) {
+        return Math.max(a, Math.min(b, n));
+      }
 
-        const jump = 120 + Math.random() * 80;
-        let nx = cx + (dx / dist) * jump + (Math.random() - 0.5) * 40;
-        let ny = cy + (dy / dist) * jump + (Math.random() - 0.5) * 40;
+      function placeNo(nx, ny, rotate) {
+        const btnW = noBtn.offsetWidth || 88;
+        const btnH = noBtn.offsetHeight || 48;
+        const b = safeBounds(btnW, btnH);
+        nx = clamp(nx, b.left, b.right);
+        ny = clamp(ny, b.top, b.bottom);
 
-        nx = Math.max(pad + btnW / 2, Math.min(vw - pad - btnW / 2, nx));
-        ny = Math.max(pad + btnH / 2, Math.min(vh - pad - btnH / 2, ny));
-
-        // Prefer not sitting on Yes
-        const yes = document.getElementById("btn-yes").getBoundingClientRect();
+        // Don't cover Yes
+        const yes = yesBtn.getBoundingClientRect();
         const yesCx = yes.left + yes.width / 2;
         const yesCy = yes.top + yes.height / 2;
-        if (Math.hypot(nx - yesCx, ny - yesCy) < 90) {
-          nx = Math.min(vw - pad - btnW / 2, yesCx + 140);
-          ny = Math.min(vh - pad - btnH / 2, yesCy + 100);
+        if (Math.hypot(nx - yesCx, ny - yesCy) < 110) {
+          const ang = Math.atan2(ny - yesCy, nx - yesCx) || Math.PI / 3;
+          nx = clamp(yesCx + Math.cos(ang) * 130, b.left, b.right);
+          ny = clamp(yesCy + Math.sin(ang) * 130, b.top, b.bottom);
         }
 
         noBtn.style.position = "fixed";
         noBtn.style.left = nx + "px";
         noBtn.style.top = ny + "px";
-        noBtn.style.transform = "translate(-50%, -50%)";
+        noBtn.style.transform =
+          "translate(-50%, -50%) rotate(" + (rotate || 0) + "deg) scale(1.05)";
+        noBtn.classList.add("is-fleeing");
+        window.clearTimeout(noBtn._settle);
+        noBtn._settle = window.setTimeout(() => {
+          noBtn.style.transform =
+            "translate(-50%, -50%) rotate(0deg) scale(1)";
+          noBtn.classList.remove("is-fleeing");
+        }, 320);
+      }
+
+      function showTease(x, y) {
+        tease.textContent = TEASES[Math.floor(Math.random() * TEASES.length)];
+        tease.style.left = x + "px";
+        tease.style.top = y + "px";
+        tease.classList.add("show");
+        window.clearTimeout(teaseTimer);
+        teaseTimer = window.setTimeout(() => tease.classList.remove("show"), 700);
+      }
+
+      function moveNoAway(clientX, clientY) {
+        const now = Date.now();
+        if (now - lastFlee < 90) return;
+        lastFlee = now;
+
+        const rect = noBtn.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const btnW = rect.width;
+        const btnH = rect.height;
+        const b = safeBounds(btnW, btnH);
+
+        let dx = cx - clientX;
+        let dy = cy - clientY;
+        let dist = Math.hypot(dx, dy) || 1;
+
+        // Playful zig-zag: flee + sideways hop + occasional teleport
+        const mode = Math.random();
+        let nx, ny, rot;
+
+        if (mode < 0.25) {
+          // Teleport to a random safe corner-ish spot
+          nx = b.left + Math.random() * (b.right - b.left);
+          ny = b.top + Math.random() * (b.bottom - b.top);
+          rot = (Math.random() - 0.5) * 36;
+        } else {
+          const jump = 100 + Math.random() * 90;
+          const side = (Math.random() < 0.5 ? -1 : 1) * (40 + Math.random() * 70);
+          const ux = dx / dist;
+          const uy = dy / dist;
+          nx = cx + ux * jump - uy * side;
+          ny = cy + uy * jump + ux * side;
+          rot = (Math.random() - 0.5) * 28;
+        }
+
+        noLabelIdx = (noLabelIdx + 1) % NO_LABELS.length;
+        noBtn.textContent = NO_LABELS[noLabelIdx];
+        placeNo(nx, ny, rot);
+        showTease(cx, cy - 28);
       }
 
       function shouldFlee(clientX, clientY) {
         const rect = noBtn.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
-        return Math.hypot(clientX - cx, clientY - cy) < 110;
+        return Math.hypot(clientX - cx, clientY - cy) < 130;
+      }
+
+      /* Yes: lean toward cursor when nearby */
+      function playYesNear(clientX, clientY) {
+        const rect = yesBtn.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = clientX - cx;
+        const dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < 160) {
+          yesBtn.classList.add("is-near");
+          const pull = (1 - dist / 160) * 14;
+          const ox = (dx / (dist || 1)) * pull;
+          const oy = (dy / (dist || 1)) * pull;
+          const scale = 1 + (1 - dist / 160) * 0.14;
+          const rot = ox * 0.25;
+          yesBtn.style.transform =
+            "translate(" + ox + "px, " + oy + "px) scale(" + scale + ") rotate(" + rot + "deg)";
+        } else {
+          yesBtn.classList.remove("is-near");
+          yesBtn.style.transform = "";
+        }
       }
 
       document.addEventListener("pointermove", (e) => {
         if (!panels.ask.classList.contains("active")) return;
         if (shouldFlee(e.clientX, e.clientY)) {
-          fleeing = true;
           moveNoAway(e.clientX, e.clientY);
         }
+        playYesNear(e.clientX, e.clientY);
       });
 
       noBtn.addEventListener("pointerenter", (e) => {
@@ -618,10 +769,18 @@
         moveNoAway(t.clientX, t.clientY);
       }, { passive: false });
 
+      window.addEventListener("resize", () => {
+        if (!noBtn.style.left) return;
+        const nx = parseFloat(noBtn.style.left);
+        const ny = parseFloat(noBtn.style.top);
+        if (!Number.isNaN(nx) && !Number.isNaN(ny)) placeNo(nx, ny, 0);
+      });
+
       /* ---- Yes ---- */
-      document.getElementById("btn-yes").addEventListener("click", () => {
+      yesBtn.addEventListener("click", () => {
+        yesBtn.classList.add("is-pressed");
         spawnHearts(12);
-        show("date");
+        window.setTimeout(() => show("date"), 280);
       });
 
       /* ---- Dates ---- */
