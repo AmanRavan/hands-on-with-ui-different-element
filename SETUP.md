@@ -1,58 +1,34 @@
-# Setup — Cloudflare (same idea as Doorlytics)
+# Setup — Cloudflare auto-deploy
 
 Repo: [AmanRavan/hands-on-with-ui-different-element](https://github.com/AmanRavan/hands-on-with-ui-different-element)
 
+Live: [https://hands-on-with-ui-different-element.aman-officialwork.workers.dev/](https://hands-on-with-ui-different-element.aman-officialwork.workers.dev/)
+
 This is a **single-file static site** (`index.html`). No `npm run build`.
 
-## Option A — Cloudflare Pages (Connect Git) — recommended
+## Auto-deploy on every `git push` (GitHub Actions → Workers)
 
-Matches how [ishu-website-real-estate](https://github.com/AmanRavan/ishu-website-real-estate) is meant to ship on `*.pages.dev`.
+Workflow: [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml)
 
-1. Open [Cloudflare Dashboard → Workers & Pages](https://dash.cloudflare.com/)
-2. **Create** → **Pages** → **Connect to Git**
-3. Pick GitHub account **AmanRavan**
-4. Select repo **`hands-on-with-ui-different-element`**
-5. Build settings:
+On every push to `main`, GitHub runs `wrangler deploy` to:
 
-   | Field | Value |
-   |---|---|
-   | Framework preset | **None** |
-   | Build command | *(leave empty)* |
-   | Build output directory | `/` |
+`https://hands-on-with-ui-different-element.aman-officialwork.workers.dev/`
 
-6. **Save and Deploy**
+### One-time secrets (required)
 
-Live URL will look like:
+1. Cloudflare → **My Profile** → **API Tokens** → **Create Token**
+2. Use template **Edit Cloudflare Workers** (Workers Scripts: Edit)
+3. Copy the token
+4. GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**
 
-`https://hands-on-with-ui-different-element.pages.dev`
+| Secret name | Value |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | the token from step 3 |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare dashboard → Workers → Account ID (right sidebar) |
 
-Every push to `main` rebuilds automatically (same as Doorlytics).
+After secrets are set, any push to `main` (or **Actions → Deploy to Cloudflare Workers → Run workflow**) updates the live Worker.
 
-If the repo does not appear: Cloudflare GitHub app cannot see it — grant access for this repo, then Retry.
-
-## Option B — Wrangler Worker (assets) — like `doorlytics-by-apurva.workers.dev`
-
-Local / CI deploy using `wrangler.toml` already in this repo:
-
-```bash
-npx wrangler login
-npx wrangler deploy
-```
-
-Or with an API token (no browser):
-
-```bash
-export CLOUDFLARE_API_TOKEN=your_token_here
-npx wrangler deploy
-```
-
-Create the token at: Cloudflare → **My Profile** → **API Tokens** → template **Edit Cloudflare Workers**.
-
-URL shape:
-
-`https://hands-on-with-ui-different-element.<your-subdomain>.workers.dev`
-
-## After you change the site
+### After you change the site
 
 ```bash
 git add -A
@@ -60,4 +36,19 @@ git commit -m "Describe the change"
 git push origin main
 ```
 
-Pages (Option A) redeploys from `main` by itself.
+Watch the run under the repo **Actions** tab.
+
+## Optional — Cloudflare Pages (Connect Git)
+
+If you also want a `*.pages.dev` URL:
+
+1. [Workers & Pages](https://dash.cloudflare.com/) → **Create** → **Pages** → **Connect to Git**
+2. Repo `hands-on-with-ui-different-element`
+3. Framework **None**, build command empty, output `/`
+
+## Local deploy
+
+```bash
+npx wrangler login
+npx wrangler deploy
+```

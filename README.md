@@ -10,6 +10,8 @@ Interactive date-ask UI — runaway **No** button, Dec 6–11 date picker, Home/
 
 [AmanRavan/hands-on-with-ui-different-element](https://github.com/AmanRavan/hands-on-with-ui-different-element)
 
-## Deploy
+## Auto-deploy
 
-See [SETUP.md](./SETUP.md) for Cloudflare Pages / Wrangler steps.
+Every push to `main` deploys via GitHub Actions → Cloudflare Workers.
+
+One-time: add repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (see [SETUP.md](./SETUP.md)).
