@@ -19,6 +19,7 @@
     "Arranged → bond": "🪷",
     "Heart & heat": "🌶️",
     "Extra spicy": "🔥",
+    "Laugh together": "😂",
   };
 
   const KICKER_HUE = {
@@ -38,6 +39,7 @@
     "Arranged → bond": 310,
     "Heart & heat": 355,
     "Extra spicy": 5,
+    "Laugh together": 45,
   };
 
   const ID_EMOJI = {
@@ -106,6 +108,7 @@
     "spice-tempo": "🎚️",
     "spice-afterglow": "😌",
     "spice-signals": "📶",
+    "knock-1000": "🚪",
     "hot-flirtyq": "💌",
     "hot-cinema": "🎬",
     "hot-quiz": "💗",

@@ -229,7 +229,7 @@ async function handleGameSubmit(request, env) {
 
   const answers = [];
   if (Array.isArray(body.answers)) {
-    for (const row of body.answers.slice(0, 120)) {
+    for (const row of body.answers.slice(0, 1000)) {
       const question = clip(row && row.question, 280);
       const answer = clip(row && row.answer, 800);
       if (!question || !answer) continue;

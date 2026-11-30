@@ -34,6 +34,7 @@
   let cgSessionId = "";
   let cgRespFilter = "";
   let gameSessionCounts = {};
+  let knockBeat = 0;
 
   const CELEBRATE_EMOJI = ["🎉", "💕", "✨", "💖", "🌸", "⭐", "🥰", "💫", "🎈", "💗"];
 
@@ -178,7 +179,8 @@
       g.mode === "yesno" ||
       g.mode === "rather" ||
       g.mode === "never" ||
-      g.mode === "mostlikely"
+      g.mode === "mostlikely" ||
+      g.mode === "knock"
     );
   }
 
@@ -251,6 +253,7 @@
       "Arranged → bond": "🪷",
       "Heart & heat": "🌶️",
       "Extra spicy": "🔥",
+      "Laugh together": "😂",
     };
     return map[kicker] || "✨";
   }
@@ -739,6 +742,12 @@
   }
 
   function questionLabel(p) {
+    if (activeGame && activeGame.mode === "knock") {
+      const who = (p && p.who) || "Somebody";
+      if (knockBeat <= 0) return "Knock knock 🚪";
+      if (knockBeat === 1) return who;
+      return (p && p.punch) || "…";
+    }
     if (p && p.a && p.b) {
       if (activeGame && activeGame.mode === "rather") return "Would you rather…";
       return p.a + "  OR  " + p.b;
@@ -1397,7 +1406,40 @@
         "<span class='rc-tag'>Option B</span>" +
         escapeHtml(p.b || "B") +
         "</button>";
+    } else if (mode === "knock") {
+      choice.classList.remove("admin-hidden");
+      answer.classList.add("admin-hidden");
+      saveBtn.classList.add("admin-hidden");
+      const p = cgPrompts[cgIndex] || {};
+      const who = p.who || "Somebody";
+      if (knockBeat <= 0) {
+        choice.innerHTML =
+          "<button type='button' class='admin-btn' data-knock='next'>Who's there? 👀</button>";
+      } else if (knockBeat === 1) {
+        choice.innerHTML =
+          "<button type='button' class='admin-btn' data-knock='next'>" +
+          escapeHtml(who) +
+          " who?</button>";
+      } else {
+        choice.classList.add("rather-cards");
+        choice.innerHTML =
+          "<button type='button' class='rather-card' data-pick='😂 Funny'>" +
+          "<span class='rc-tag'>Tap</span>😂 Funny</button>" +
+          "<button type='button' class='rather-card' data-pick='😍 Love'>" +
+          "<span class='rc-tag'>Tap</span>😍 Love</button>" +
+          "<button type='button' class='rather-card' data-pick='😐 Next'>" +
+          "<span class='rc-tag'>Tap</span>😐 Next</button>" +
+          "<button type='button' class='rather-card' data-pick='🤦 Groan'>" +
+          "<span class='rc-tag'>Tap</span>🤦 Groan</button>";
+      }
     }
+
+    choice.querySelectorAll("[data-knock]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        knockBeat += 1;
+        renderCouplePrompt();
+      });
+    });
 
     choice.querySelectorAll("[data-pick]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -1446,8 +1488,20 @@
       roundEl.textContent = activeGame.kicker || "";
       roundEl.classList.toggle("admin-hidden", !activeGame.kicker);
     }
-    document.getElementById("cg-progress").textContent =
-      "Question " + (cgIndex + 1) + " of " + cgPrompts.length;
+    if (activeGame.mode === "knock") {
+      const beatLabel =
+        knockBeat <= 0 ? "Knock knock" : knockBeat === 1 ? "Who's there" : "Punchline";
+      document.getElementById("cg-progress").textContent =
+        "Joke " +
+        (cgIndex + 1) +
+        " of " +
+        cgPrompts.length +
+        " · " +
+        beatLabel;
+    } else {
+      document.getElementById("cg-progress").textContent =
+        "Question " + (cgIndex + 1) + " of " + cgPrompts.length;
+    }
     const qEl = document.getElementById("cg-question");
     qEl.textContent = questionLabel(p);
     const wrap = document.getElementById("cg-q-wrap");
@@ -1476,6 +1530,7 @@
     cgAnswers = [];
     cgStreak = 0;
     cgBestStreak = 0;
+    knockBeat = 0;
     cgSessionId = newSessionId();
     cgPrompts = promptListFor(game);
     if (!game.daily && cgPrompts.length > 1) {
@@ -1487,8 +1542,17 @@
 
   function advanceCoupleGame(answerText) {
     const p = cgPrompts[cgIndex];
-    let q = questionLabel(p);
-    if (p && p.round) q = "[" + p.round + "] " + q;
+    let q;
+    if (activeGame && activeGame.mode === "knock") {
+      q =
+        "Knock knock → " +
+        ((p && p.who) || "?") +
+        " → " +
+        ((p && p.punch) || "");
+    } else {
+      q = questionLabel(p);
+      if (p && p.round) q = "[" + p.round + "] " + q;
+    }
     const text = String(answerText).slice(0, 800);
     cgAnswers.push({ question: q, answer: text });
     if (text === "(skipped)") {
@@ -1499,6 +1563,7 @@
       if (cgStreak > 0 && cgStreak % 5 === 0) fireBurst();
     }
     cgIndex += 1;
+    knockBeat = 0;
     const finished = cgIndex >= cgPrompts.length;
     if (!finished) {
       persistGameSession(false);

@@ -2255,9 +2255,30 @@ window.COUPLE_GAMES = window.COUPLE_GAMES.concat([
   },
 ]);
 
+/* Knock knock · 1000 (tap rhythm) */
+(function () {
+  const bank = Array.isArray(window.KNOCK_JOKES) ? window.KNOCK_JOKES : [];
+  window.COUPLE_GAMES.push({
+    id: "knock-1000",
+    kicker: "Laugh together",
+    title: "Knock Knock · 1000",
+    desc: "1,000 jokes — tap Who's there? → Name who? → rate the punchline.",
+    mode: "knock",
+    tip: "Classic knock-knock rhythm, all taps. Leave anytime — answers still save.",
+    prompts: bank.map(function (j, i) {
+      return {
+        who: j.who,
+        punch: j.punch,
+        round: (j.tag || "joke").toUpperCase(),
+        q: "Knock knock #" + (i + 1),
+      };
+    }),
+  });
+})();
+
 /* Tap-only catalog: drop every game that needs typing. */
 (function () {
-  const TAP = { yesno: 1, never: 1, mostlikely: 1, rather: 1 };
+  const TAP = { yesno: 1, never: 1, mostlikely: 1, rather: 1, knock: 1 };
   window.COUPLE_GAMES = window.COUPLE_GAMES.filter(function (g) {
     return !!TAP[g.mode];
   });
