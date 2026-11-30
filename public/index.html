@@ -727,31 +727,32 @@
       font-size: clamp(1.35rem, 4.5vw, 1.85rem);
       font-weight: 700;
       line-height: 1.25;
-      margin-bottom: 1.5rem;
+      margin-bottom: 1rem;
       text-wrap: balance;
-    }
-
-    .q-row {
-      display: flex;
-      gap: 1rem;
-      justify-content: center;
-      flex-wrap: wrap;
     }
 
     .btn-q-yes {
       background: var(--yes);
       color: var(--yes-ink);
       box-shadow: 0 10px 24px color-mix(in srgb, var(--yes) 28%, transparent);
-    }
-
-    .btn-q-no {
-      background: var(--panel);
-      color: var(--muted);
-      border: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+      cursor: var(--love-cursor);
     }
 
     .btn-q-yes:hover { transform: translateY(-2px) scale(1.04); }
-    .btn-q-no:hover { transform: translateY(-2px); }
+
+    .place-choices {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .date-play {
+      margin-top: 1rem;
+      min-height: 120px;
+      height: 120px;
+    }
 
     .summary-answers {
       margin-top: 1rem;
@@ -855,8 +856,11 @@
       <p class="sub">Any day from 6–12 Dec 2026 works. Choose what feels right.</p>
       <p class="hint">December 2026</p>
       <div class="grid-dates" id="date-grid" role="group" aria-label="Available dates"></div>
-      <div class="next-wrap">
-        <button type="button" class="btn btn-next" id="date-next">Continue</button>
+      <div class="play-area date-play" id="date-play">
+        <div class="yes-wrap">
+          <button type="button" class="btn btn-next" id="date-next">Continue</button>
+        </div>
+        <button type="button" class="btn btn-no" id="date-no">No day works</button>
       </div>
     </section>
 
@@ -865,9 +869,11 @@
       <p class="q-progress" id="q-progress">Question 1 of 3</p>
       <h1 class="brand" id="q-title" style="font-size:clamp(1.8rem,5vw,2.6rem);">A few soft questions</h1>
       <p class="q-text" id="q-text">—</p>
-      <div class="q-row">
-        <button type="button" class="btn btn-q-yes" id="q-yes">Yes ♥</button>
-        <button type="button" class="btn btn-q-no" id="q-no">No</button>
+      <div class="play-area" id="q-play">
+        <div class="yes-wrap">
+          <button type="button" class="btn btn-q-yes" id="q-yes">Yes ♥</button>
+        </div>
+        <button type="button" class="btn btn-no" id="q-no">Not yet</button>
       </div>
     </section>
 
@@ -875,9 +881,14 @@
     <section class="stage panel" id="step-place" aria-labelledby="place-title" hidden>
       <h1 class="brand" id="place-title">Where to?</h1>
       <p class="sub">Home cozy, or out somewhere nice — your call.</p>
-      <div class="place-row" role="group" aria-label="Place">
-        <button type="button" class="btn btn-option" data-place="Home" id="place-home">Home</button>
-        <button type="button" class="btn btn-option" data-place="Out" id="place-out">Out</button>
+      <div class="play-area" id="place-play">
+        <div class="yes-wrap">
+          <div class="place-choices" role="group" aria-label="Place">
+            <button type="button" class="btn btn-option" data-place="Home" id="place-home">Home</button>
+            <button type="button" class="btn btn-option" data-place="Out" id="place-out">Out</button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-no" id="place-no">Neither</button>
       </div>
       <div class="next-wrap">
         <button type="button" class="btn btn-next" id="place-next">Confirm</button>
@@ -985,6 +996,9 @@
       };
 
       let qIndex = 0;
+      let dateRunaway = null;
+      let qRunaway = null;
+      let placeRunaway = null;
 
       function show(name) {
         Object.entries(panels).forEach(([key, el]) => {
@@ -992,6 +1006,9 @@
           el.classList.toggle("active", on);
           el.hidden = !on;
         });
+        if (name === "date" && dateRunaway) dateRunaway.reset();
+        if (name === "questions" && qRunaway) qRunaway.reset();
+        if (name === "place" && placeRunaway) placeRunaway.reset();
       }
 
       /* ---- Palette ---- */
@@ -1005,165 +1022,241 @@
         });
       });
 
-      /* ---- Runaway No (NoDodger-style: stays inside .play-area only) ---- */
-      const playArea = document.getElementById("play-area");
-      const noBtn = document.getElementById("btn-no");
-      const yesBtn = document.getElementById("btn-yes");
-      const escapeEl = document.getElementById("escape-count");
-
-      const NO_LABELS = [
-        "No", "Nope", "Nice try", "Hmm…", "Can't catch me",
-        "Almost!", "Just tap Yes ❤", "Still no", "Nuh-uh", "Missed!",
-        "The button is tired…", "Okay pick Yes",
-      ];
-
-      let escapes = 0;
-      let lastFlee = 0;
-      let saidYes = false;
-      let noScale = 1;
-      let noRotate = 0;
-      let posX = 72; // % inside play-area
-      let posY = 50;
-
       function clamp(n, a, b) {
         return Math.max(a, Math.min(b, n));
       }
 
-      function applyNoTransform() {
-        noBtn.style.left = posX + "%";
-        noBtn.style.top = posY + "%";
-        noBtn.style.transform =
-          "translate(-50%, -50%) scale(" + noScale + ") rotate(" + noRotate + "deg)";
-      }
+      /**
+       * Reusable runaway No — stays inside a .play-area, cycles reason labels.
+       * options: { area, noBtn, labels, isActive, onFlee, growTarget }
+       */
+      function createRunawayNo(options) {
+        const area = options.area;
+        const noBtn = options.noBtn;
+        const labels = options.labels || ["No"];
+        let escapes = 0;
+        let lastFlee = 0;
+        let noScale = 1;
+        let noRotate = 0;
+        let posX = 72;
+        let posY = 50;
 
-      function growYes() {
-        const scale = Math.min(1.85, 1 + escapes * 0.11);
-        yesBtn.style.setProperty("--yes-scale", String(scale));
-        if (escapes >= 3) yesBtn.style.animation = "none";
-      }
-
-      function updateEscapeCopy() {
-        if (escapes <= 0) {
-          escapeEl.textContent = "";
-          return;
+        function apply() {
+          noBtn.style.left = posX + "%";
+          noBtn.style.top = posY + "%";
+          noBtn.style.transform =
+            "translate(-50%, -50%) scale(" + noScale + ") rotate(" + noRotate + "deg)";
         }
-        escapeEl.textContent =
-          escapes === 1
-            ? "No has escaped 1 time"
-            : "No has escaped " + escapes + " times";
-      }
 
-      /** Pick a % position inside the play area, away from pointer */
-      function dodgeTo(clientX, clientY) {
-        const now = Date.now();
-        if (now - lastFlee < 90) return;
-        lastFlee = now;
+        function reset() {
+          escapes = 0;
+          noScale = 1;
+          noRotate = 0;
+          posX = 72;
+          posY = 50;
+          noBtn.textContent = labels[0];
+          noBtn.style.fontSize = "";
+          noBtn.style.padding = "";
+          apply();
+        }
 
-        const box = playArea.getBoundingClientRect();
-        if (box.width < 10 || box.height < 10) return;
+        function dodgeTo(clientX, clientY) {
+          const now = Date.now();
+          if (now - lastFlee < 90) return;
+          lastFlee = now;
 
-        // Padding so the button (with scale) stays fully inside the box
-        const padX = clamp(18 + (1 - noScale) * 10, 14, 28);
-        const padY = clamp(22 + (1 - noScale) * 10, 18, 32);
-        const minX = padX;
-        const maxX = 100 - padX;
-        const minY = padY;
-        const maxY = 100 - padY;
+          const box = area.getBoundingClientRect();
+          if (box.width < 10 || box.height < 10) return;
 
-        const curX = ((clientX - box.left) / box.width) * 100;
-        const curY = ((clientY - box.top) / box.height) * 100;
+          const padX = clamp(18 + (1 - noScale) * 10, 14, 28);
+          const padY = clamp(22 + (1 - noScale) * 10, 18, 32);
+          const minX = padX;
+          const maxX = 100 - padX;
+          const minY = padY;
+          const maxY = 100 - padY;
 
-        let bestX = posX;
-        let bestY = posY;
-        let bestScore = -1;
+          const curX = ((clientX - box.left) / box.width) * 100;
+          const curY = ((clientY - box.top) / box.height) * 100;
 
-        for (let i = 0; i < 28; i++) {
-          const x = minX + Math.random() * (maxX - minX);
-          const y = minY + Math.random() * (maxY - minY);
-          // Stay away from Yes (center ~50,50)
-          const fromYes = Math.hypot(x - 50, y - 50);
-          if (fromYes < 22) continue;
-          const fromCursor = Math.hypot(x - curX, y - curY);
-          const fromOld = Math.hypot(x - posX, y - posY);
-          const score = fromCursor * 2 + fromOld;
-          if (fromCursor > 18 && score > bestScore) {
-            bestScore = score;
-            bestX = x;
-            bestY = y;
+          let bestX = posX;
+          let bestY = posY;
+          let bestScore = -1;
+
+          for (let i = 0; i < 28; i++) {
+            const x = minX + Math.random() * (maxX - minX);
+            const y = minY + Math.random() * (maxY - minY);
+            if (Math.hypot(x - 50, y - 50) < 22) continue;
+            const fromCursor = Math.hypot(x - curX, y - curY);
+            const fromOld = Math.hypot(x - posX, y - posY);
+            const score = fromCursor * 2 + fromOld;
+            if (fromCursor > 18 && score > bestScore) {
+              bestScore = score;
+              bestX = x;
+              bestY = y;
+            }
           }
+
+          if (bestScore < 0) {
+            bestX = curX < 50 ? maxX : minX;
+            bestY = curY < 50 ? maxY : minY;
+          }
+
+          escapes += 1;
+          noScale = Math.max(0.58, 1 - escapes * 0.045);
+          noRotate = (Math.random() - 0.5) * 28;
+          posX = clamp(bestX, minX, maxX);
+          posY = clamp(bestY, minY, maxY);
+
+          noBtn.textContent = labels[Math.min(escapes, labels.length - 1)];
+          noBtn.style.fontSize = Math.max(0.7, 0.95 - escapes * 0.025) + "rem";
+          noBtn.style.padding =
+            Math.max(0.4, 0.7 - escapes * 0.02) + "rem " +
+            Math.max(0.75, 1.4 - escapes * 0.05) + "rem";
+
+          apply();
+
+          if (typeof options.onFlee === "function") {
+            options.onFlee(escapes);
+          }
+
+          noBtn.style.pointerEvents = "none";
+          window.setTimeout(function () {
+            noBtn.style.pointerEvents = "";
+          }, 300);
         }
 
-        // Fallback: opposite corner from cursor
-        if (bestScore < 0) {
-          bestX = curX < 50 ? maxX : minX;
-          bestY = curY < 50 ? maxY : minY;
+        function nearNo(clientX, clientY) {
+          const rect = noBtn.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const reach = Math.max(56, Math.min(rect.width, rect.height) * 0.9 + 36);
+          return Math.hypot(clientX - cx, clientY - cy) < reach;
         }
 
-        escapes += 1;
-        noScale = Math.max(0.58, 1 - escapes * 0.045);
-        noRotate = (Math.random() - 0.5) * 28;
-        posX = clamp(bestX, minX, maxX);
-        posY = clamp(bestY, minY, maxY);
+        area.addEventListener("pointermove", function (e) {
+          if (options.isActive && !options.isActive()) return;
+          if (nearNo(e.clientX, e.clientY)) dodgeTo(e.clientX, e.clientY);
+        });
 
-        noBtn.textContent = NO_LABELS[Math.min(escapes, NO_LABELS.length - 1)];
-        noBtn.style.fontSize = Math.max(0.7, 0.95 - escapes * 0.025) + "rem";
-        noBtn.style.padding =
-          Math.max(0.4, 0.7 - escapes * 0.02) + "rem " +
-          Math.max(0.8, 1.5 - escapes * 0.05) + "rem";
+        ["pointerdown", "mousedown", "touchstart", "click"].forEach(function (evt) {
+          noBtn.addEventListener(
+            evt,
+            function (e) {
+              e.preventDefault();
+              e.stopPropagation();
+              const t = e.touches && e.touches[0];
+              const x = e.clientX != null ? e.clientX : (t ? t.clientX : 0);
+              const y = e.clientY != null ? e.clientY : (t ? t.clientY : 0);
+              dodgeTo(x, y);
+            },
+            { passive: false, capture: true }
+          );
+        });
 
-        applyNoTransform();
-        growYes();
-        updateEscapeCopy();
+        noBtn.addEventListener("pointerenter", function (e) {
+          dodgeTo(e.clientX, e.clientY);
+        });
 
-        // Block the click landing on the new spot
-        noBtn.style.pointerEvents = "none";
-        window.setTimeout(() => {
-          noBtn.style.pointerEvents = "";
-        }, 300);
+        apply();
+        return { reset: reset, dodgeTo: dodgeTo, getEscapes: function () { return escapes; } };
       }
 
-      function nearNo(clientX, clientY) {
-        const rect = noBtn.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        // Proximity scales with button size
-        const reach = Math.max(56, Math.min(rect.width, rect.height) * 0.9 + 36);
-        return Math.hypot(clientX - cx, clientY - cy) < reach;
-      }
+      /* ---- Main ask runaway No ---- */
+      const yesBtn = document.getElementById("btn-yes");
+      const escapeEl = document.getElementById("escape-count");
+      let saidYes = false;
+      let escapes = 0;
 
-      playArea.addEventListener("pointermove", (e) => {
-        if (!panels.ask.classList.contains("active") || saidYes) return;
-        if (nearNo(e.clientX, e.clientY)) dodgeTo(e.clientX, e.clientY);
+      const askRunaway = createRunawayNo({
+        area: document.getElementById("play-area"),
+        noBtn: document.getElementById("btn-no"),
+        labels: [
+          "No", "Nope", "Nice try", "Hmm…", "Can't catch me",
+          "Almost!", "Just tap Yes ❤", "Still no", "Nuh-uh", "Missed!",
+          "The button is tired…", "Okay pick Yes",
+        ],
+        isActive: function () {
+          return panels.ask.classList.contains("active") && !saidYes;
+        },
+        onFlee: function (n) {
+          escapes = n;
+          const scale = Math.min(1.85, 1 + n * 0.11);
+          yesBtn.style.setProperty("--yes-scale", String(scale));
+          if (n >= 3) yesBtn.style.animation = "none";
+          escapeEl.textContent =
+            n === 1 ? "No has escaped 1 time" : "No has escaped " + n + " times";
+        },
       });
 
-      ["pointerdown", "mousedown", "touchstart", "click"].forEach((evt) => {
-        noBtn.addEventListener(
-          evt,
-          (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const t = e.touches && e.touches[0];
-            const x = e.clientX != null ? e.clientX : (t ? t.clientX : 0);
-            const y = e.clientY != null ? e.clientY : (t ? t.clientY : 0);
-            dodgeTo(x, y);
-          },
-          { passive: false, capture: true }
-        );
-      });
-
-      noBtn.addEventListener("pointerenter", (e) => {
-        dodgeTo(e.clientX, e.clientY);
-      });
-
-      applyNoTransform();
-
-      /* ---- Yes ---- */
       yesBtn.addEventListener("click", () => {
         saidYes = true;
         document.body.classList.add("love-mode");
         yesBtn.classList.add("is-pressed");
         spawnHearts(14);
         window.setTimeout(() => show("date"), 280);
+      });
+
+      /* ---- Date / questions / place runaway Nos (different reasons) ---- */
+      dateRunaway = createRunawayNo({
+        area: document.getElementById("date-play"),
+        noBtn: document.getElementById("date-no"),
+        labels: [
+          "No day works",
+          "Calendar is busy",
+          "Maybe never?",
+          "Schedules hate love",
+          "Pick a day anyway ❤",
+          "Time is a construct",
+          "Just choose one",
+          "The days are shy",
+          "Stop chasing me",
+          "Tap a date above",
+        ],
+        isActive: function () {
+          return panels.date.classList.contains("active");
+        },
+      });
+
+      qRunaway = createRunawayNo({
+        area: document.getElementById("q-play"),
+        noBtn: document.getElementById("q-no"),
+        labels: [
+          "Not yet",
+          "Too shy",
+          "Ask softer",
+          "One step at a time",
+          "I'm blushing",
+          "Maybe later",
+          "Heart says yes though",
+          "Don't make me say no",
+          "Try Yes ❤",
+          "Resistance is cute",
+          "Okay fine… Yes",
+          "You almost got me",
+        ],
+        isActive: function () {
+          return panels.questions.classList.contains("active");
+        },
+      });
+
+      placeRunaway = createRunawayNo({
+        area: document.getElementById("place-play"),
+        noBtn: document.getElementById("place-no"),
+        labels: [
+          "Neither",
+          "Nowhere",
+          "Lost already",
+          "Maps confuse me",
+          "Pick Home or Out",
+          "I'm not a place",
+          "Anywhere with you… wait",
+          "Stop poking Neither",
+          "Home is warmer",
+          "Out sounds fun though",
+        ],
+        isActive: function () {
+          return panels.place.classList.contains("active");
+        },
       });
 
       /* ---- Dates ---- */
@@ -1190,9 +1283,10 @@
         startQuestionsForDate(state.date);
         renderQuestion();
         show("questions");
+        qRunaway.reset();
       });
 
-      /* ---- Per-date questions ---- */
+      /* ---- Per-date questions (Yes advances; No floats away) ---- */
       const qText = document.getElementById("q-text");
       const qProgress = document.getElementById("q-progress");
 
@@ -1219,23 +1313,24 @@
           "Question " + (qIndex + 1) + " of " + qs.length + " · Dec " + state.date +
           (state.date === 12 ? " · all mixed" : "");
         qText.textContent = q || "—";
+        qRunaway.reset();
       }
 
-      function answerQuestion(yes) {
+      function answerQuestionYes() {
         const qs = currentQuestions();
         const question = qs[qIndex];
         if (!question) return;
-        state.answers.push({ question: question, answer: yes ? "Yes" : "No" });
+        state.answers.push({ question: question, answer: "Yes" });
         qIndex += 1;
         if (qIndex >= qs.length) {
           show("place");
+          placeRunaway.reset();
           return;
         }
         renderQuestion();
       }
 
-      document.getElementById("q-yes").addEventListener("click", () => answerQuestion(true));
-      document.getElementById("q-no").addEventListener("click", () => answerQuestion(false));
+      document.getElementById("q-yes").addEventListener("click", answerQuestionYes);
 
       /* ---- Place ---- */
       const placeNext = document.getElementById("place-next");
