@@ -233,9 +233,11 @@
     }
 
     .yes-wrap .btn-yes,
+    .yes-wrap .btn-q-yes,
     .yes-wrap .btn-next,
     .yes-wrap .btn-option,
-    .yes-wrap .place-choices {
+    .yes-wrap .place-choices,
+    .yes-wrap button {
       pointer-events: auto;
     }
 
@@ -1366,8 +1368,7 @@
         const question = qs[qIndex];
         if (!question) return;
 
-        questionsLocked = true;
-        qYesBtn.disabled = true;
+        lockQuestions(600);
 
         state.answers.push({ question: question, answer: "Yes" });
         qIndex += 1;
@@ -1375,15 +1376,20 @@
           window.setTimeout(function () {
             show("place");
             if (placeRunaway) placeRunaway.reset();
-          }, 180);
+          }, 200);
           return;
         }
         window.setTimeout(function () {
           renderQuestion();
-        }, 180);
+        }, 200);
       }
 
       qYesBtn.addEventListener("click", answerQuestionYes);
+      // Also handle pointerup in case click is swallowed on some mobile browsers
+      qYesBtn.addEventListener("pointerup", function (e) {
+        if (e.button != null && e.button !== 0) return;
+        answerQuestionYes(e);
+      });
 
       /* ---- Place ---- */
       const placeNext = document.getElementById("place-next");
