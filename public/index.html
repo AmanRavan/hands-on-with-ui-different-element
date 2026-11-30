@@ -972,6 +972,33 @@
       font-weight: 600;
     }
 
+    .rf-round {
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .rf-yesno {
+      display: flex;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    .rf-yesno .admin-btn {
+      min-width: 5.5rem;
+      font-size: 1.05rem;
+    }
+
+    .rf-yesno .rf-no {
+      background: transparent;
+      color: var(--ink);
+      border: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    }
+
     [data-theme="midnight"] .admin-sheet {
       background: #232838;
     }
@@ -1372,6 +1399,33 @@
             <div class="tq-actions" style="margin-top:0.85rem;">
               <button type="button" class="admin-btn" id="tq-again">Play again</button>
               <button type="button" class="admin-btn ghost" id="tq-to-dash">Back to dashboard</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Game: Rapid Fire Yes/No -->
+        <div id="admin-view-rapid" class="admin-hidden">
+          <button type="button" class="admin-back" id="admin-back-rapid">← Dashboard</button>
+          <div id="rf-play">
+            <p class="rf-round" id="rf-round">Round 1</p>
+            <p class="tq-progress" id="rf-progress">Question 1 of 40</p>
+            <p class="tq-question" id="rf-question">—</p>
+            <div class="rf-yesno">
+              <button type="button" class="admin-btn" id="rf-yes">Yes</button>
+              <button type="button" class="admin-btn rf-no" id="rf-no">No</button>
+            </div>
+            <div class="tq-actions">
+              <button type="button" class="admin-btn ghost" id="rf-skip">Pass</button>
+              <button type="button" class="admin-btn ghost" id="rf-restart">Restart</button>
+            </div>
+            <p class="admin-stats" style="margin:0;">Answer fast — then ask “wait, why?” on the surprises.</p>
+          </div>
+          <div id="rf-done" class="tq-done admin-hidden">
+            <p class="admin-stats" style="margin:0;">Rapid fire done — dig into the surprises.</p>
+            <ul id="rf-summary"></ul>
+            <div class="tq-actions" style="margin-top:0.85rem;">
+              <button type="button" class="admin-btn" id="rf-again">Play again</button>
+              <button type="button" class="admin-btn ghost" id="rf-to-dash">Back to dashboard</button>
             </div>
           </div>
         </div>
@@ -2429,6 +2483,7 @@
       const viewHome = document.getElementById("admin-view-home");
       const viewResponses = document.getElementById("admin-view-responses");
       const viewTwenty = document.getElementById("admin-view-twenty");
+      const viewRapid = document.getElementById("admin-view-rapid");
 
       /* Add more games here later — dashboard renders from this list */
       const ADMIN_GAMES = [
@@ -2443,6 +2498,12 @@
           kicker: "Game",
           title: "Twenty Soft Questions",
           desc: "Know-each-other prompts — answer in your style.",
+        },
+        {
+          id: "rapid",
+          kicker: "Game",
+          title: "Rapid Fire Yes/No",
+          desc: "Fast one-syllable answers — then ask why on surprises.",
         },
         {
           id: "lovely",
@@ -2483,8 +2544,55 @@
         "What do you love spending on — guilt-free?",
       ];
 
+      /* Rapid Fire yes/no — five rounds, original prompts (play style inspired by
+         couples yes/no games; see getaperi.com/blog/yes-or-no-questions-for-couples) */
+      const RAPID_FIRE = [
+        { round: "Getting to know you", q: "Have you ever teared up at an ad?" },
+        { round: "Getting to know you", q: "Do you think soulmates are real?" },
+        { round: "Getting to know you", q: "Would you board a safe flight to space?" },
+        { round: "Getting to know you", q: "Do you narrate your thoughts out loud sometimes?" },
+        { round: "Getting to know you", q: "Do birthday candles still get a silent wish from you?" },
+        { round: "Getting to know you", q: "Do you need a little noise to sleep well?" },
+        { round: "Getting to know you", q: "Do solo car rides turn into concerts?" },
+        { round: "Getting to know you", q: "Do you enjoy being surprised?" },
+        { round: "Opinions & hot takes", q: "Is a hot dog basically a sandwich?" },
+        { round: "Opinions & hot takes", q: "Does ketchup live in the fridge at your place?" },
+        { round: "Opinions & hot takes", q: "Is pineapple-on-pizza allowed?" },
+        { round: "Opinions & hot takes", q: "Should dinner mean phones face-down?" },
+        { round: "Opinions & hot takes", q: "Does listening to a book count as reading it?" },
+        { round: "Opinions & hot takes", q: "Is cold weather better than hot weather?" },
+        { round: "Opinions & hot takes", q: "Is brunch more hype than substance?" },
+        { round: "Opinions & hot takes", q: "Are surprise parties actually kind?" },
+        { round: "Us", q: "In the moment, did our first date feel like a win?" },
+        { round: "Us", q: "Do we have an unofficial couple song?" },
+        { round: "Us", q: "Do you think your heart moved first?" },
+        { round: "Us", q: "Would you replay year one with zero edits?" },
+        { round: "Us", q: "Could I plan a full vacation with zero veto from you?" },
+        { round: "Us", q: "Would you twin-outfit with me in public?" },
+        { round: "Us", q: "Do we need more intentional date nights?" },
+        { round: "Us", q: "Would you cross a whole country by road with me?" },
+        { round: "Spicy-lite", q: "Can you still picture our first kiss clearly?" },
+        { round: "Spicy-lite", q: "Do you like when I make the first move?" },
+        { round: "Spicy-lite", q: "Should I flirt with you more often?" },
+        { round: "Spicy-lite", q: "Do we need more kissing in the week?" },
+        { round: "Spicy-lite", q: "Are you okay with affection in public?" },
+        { round: "Spicy-lite", q: "Do butterflies still show up for you?" },
+        { round: "Spicy-lite", q: "Have you ever zoned out at work thinking of me?" },
+        { round: "Spicy-lite", q: "Would you bail on a dull party with me tonight?" },
+        { round: "Deep", q: "Do you feel like the full you around me?" },
+        { round: "Deep", q: "When we clash, do you feel heard?" },
+        { round: "Deep", q: "Are we aiming at the same future?" },
+        { round: "Deep", q: "Do you feel I know the unfiltered you?" },
+        { round: "Deep", q: "Can you tell me when I've hurt you without bracing?" },
+        { round: "Deep", q: "Do we make each other better people?" },
+        { round: "Deep", q: "Knowing everything now — would you pick me again?" },
+        { round: "Deep", q: "Do you think luck played a part in us?" },
+      ];
+
       let tqIndex = 0;
       let tqAnswers = [];
+      let rfIndex = 0;
+      let rfAnswers = [];
 
       function adminToken() {
         return sessionStorage.getItem(TOKEN_KEY) || "";
@@ -2507,9 +2615,11 @@
         viewHome.classList.toggle("admin-hidden", name !== "home");
         viewResponses.classList.toggle("admin-hidden", name !== "responses");
         viewTwenty.classList.toggle("admin-hidden", name !== "twenty");
+        viewRapid.classList.toggle("admin-hidden", name !== "rapid");
         if (name === "home") adminTitle.textContent = "Dashboard";
         if (name === "responses") adminTitle.textContent = "Date responses";
         if (name === "twenty") adminTitle.textContent = "Twenty Soft Questions";
+        if (name === "rapid") adminTitle.textContent = "Rapid Fire Yes/No";
       }
 
       function renderGameGrid() {
@@ -2542,6 +2652,9 @@
             } else if (id === "twenty") {
               showAdminView("twenty");
               startTwenty();
+            } else if (id === "rapid") {
+              showAdminView("rapid");
+              startRapid();
             }
           });
         });
@@ -2736,6 +2849,90 @@
         showAdminView("home");
       });
       document.getElementById("admin-back-twenty").addEventListener("click", function () {
+        showAdminView("home");
+      });
+
+      function rfShowPlay() {
+        document.getElementById("rf-play").classList.remove("admin-hidden");
+        document.getElementById("rf-done").classList.add("admin-hidden");
+      }
+
+      function rfShowDone() {
+        document.getElementById("rf-play").classList.add("admin-hidden");
+        document.getElementById("rf-done").classList.remove("admin-hidden");
+        document.getElementById("rf-summary").innerHTML = rfAnswers
+          .map(function (a) {
+            return (
+              "<li><span class='rf-round' style='display:inline'>" +
+              escapeHtml(a.round) +
+              "</span><br>" +
+              escapeHtml(a.question) +
+              "<br><strong>" +
+              escapeHtml(a.answer) +
+              "</strong></li>"
+            );
+          })
+          .join("");
+      }
+
+      function renderRapid() {
+        const item = RAPID_FIRE[rfIndex];
+        document.getElementById("rf-round").textContent = item.round;
+        document.getElementById("rf-progress").textContent =
+          "Question " + (rfIndex + 1) + " of " + RAPID_FIRE.length;
+        document.getElementById("rf-question").textContent = item.q;
+      }
+
+      function startRapid() {
+        rfIndex = 0;
+        rfAnswers = [];
+        rfShowPlay();
+        renderRapid();
+      }
+
+      function advanceRapid(answerText) {
+        const item = RAPID_FIRE[rfIndex];
+        rfAnswers.push({
+          round: item.round,
+          question: item.q,
+          answer: answerText,
+        });
+        rfIndex += 1;
+        if (rfIndex >= RAPID_FIRE.length) {
+          rfShowDone();
+          fetch("/api/admin/game", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + adminToken(),
+            },
+            body: JSON.stringify({
+              game: "rapid",
+              answers: rfAnswers.map(function (a) {
+                return { question: "[" + a.round + "] " + a.question, answer: a.answer };
+              }),
+            }),
+          }).catch(function () { /* ignore */ });
+          return;
+        }
+        renderRapid();
+      }
+
+      document.getElementById("rf-yes").addEventListener("click", function () {
+        advanceRapid("Yes");
+      });
+      document.getElementById("rf-no").addEventListener("click", function () {
+        advanceRapid("No");
+      });
+      document.getElementById("rf-skip").addEventListener("click", function () {
+        advanceRapid("(pass)");
+      });
+      document.getElementById("rf-restart").addEventListener("click", startRapid);
+      document.getElementById("rf-again").addEventListener("click", startRapid);
+      document.getElementById("rf-to-dash").addEventListener("click", function () {
+        showAdminView("home");
+      });
+      document.getElementById("admin-back-rapid").addEventListener("click", function () {
         showAdminView("home");
       });
 
