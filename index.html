@@ -266,15 +266,20 @@
       color: var(--no);
       border: 1.5px solid color-mix(in srgb, var(--no) 45%, transparent);
       z-index: 5;
+      /* ease-out only — spring overshoot was sliding the button off-screen */
       transition:
-        left 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
-        top 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
-        transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+        left 0.2s ease-out,
+        top 0.2s ease-out,
+        transform 0.2s ease-out,
         background 0.2s ease;
       will-change: left, top, transform;
       user-select: none;
       touch-action: none;
       min-width: 5.5rem;
+      max-width: min(11rem, calc(100vw - 32px));
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .btn-no.is-fleeing {
@@ -617,57 +622,80 @@
       let noLabelIdx = 0;
       let lastFlee = 0;
       let teaseTimer = 0;
+      const EDGE = 16;
 
-      function safeBounds(btnW, btnH) {
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        // Keep clear of palette (top-left) and edges
-        const left = Math.max(24 + btnW / 2, vw * 0.08);
-        const right = Math.min(vw - 24 - btnW / 2, vw * 0.92);
-        const top = Math.max(88 + btnH / 2, vh * 0.18);
-        const bottom = Math.min(vh - 24 - btnH / 2, vh * 0.88);
-        return { left, right, top, bottom, vw, vh };
+      function viewport() {
+        const vv = window.visualViewport;
+        return {
+          w: Math.floor(vv ? vv.width : window.innerWidth),
+          h: Math.floor(vv ? vv.height : window.innerHeight),
+          ox: vv ? vv.offsetLeft : 0,
+          oy: vv ? vv.offsetTop : 0,
+        };
       }
 
       function clamp(n, a, b) {
+        if (a > b) return (a + b) / 2;
         return Math.max(a, Math.min(b, n));
       }
 
-      function placeNo(nx, ny, rotate) {
-        const btnW = noBtn.offsetWidth || 88;
-        const btnH = noBtn.offsetHeight || 48;
-        const b = safeBounds(btnW, btnH);
-        nx = clamp(nx, b.left, b.right);
-        ny = clamp(ny, b.top, b.bottom);
+      /** Bounds for button CENTER so the full button stays on screen */
+      function centerBounds(btnW, btnH) {
+        const v = viewport();
+        const halfW = btnW / 2;
+        const halfH = btnH / 2;
+        // Leave room for palette in top-left
+        const minX = v.ox + EDGE + halfW;
+        const maxX = v.ox + v.w - EDGE - halfW;
+        const minY = v.oy + Math.max(EDGE + halfH, 96);
+        const maxY = v.oy + v.h - EDGE - halfH;
+        return { minX, maxX, minY, maxY, v };
+      }
 
-        // Don't cover Yes
+      function placeNoCenter(cx, cy, rotate) {
+        const btnW = noBtn.offsetWidth || 96;
+        const btnH = noBtn.offsetHeight || 48;
+        const b = centerBounds(btnW, btnH);
+        cx = clamp(cx, b.minX, b.maxX);
+        cy = clamp(cy, b.minY, b.maxY);
+
+        // Nudge off Yes if overlapping
         const yes = yesBtn.getBoundingClientRect();
         const yesCx = yes.left + yes.width / 2;
         const yesCy = yes.top + yes.height / 2;
-        if (Math.hypot(nx - yesCx, ny - yesCy) < 110) {
-          const ang = Math.atan2(ny - yesCy, nx - yesCx) || Math.PI / 3;
-          nx = clamp(yesCx + Math.cos(ang) * 130, b.left, b.right);
-          ny = clamp(yesCy + Math.sin(ang) * 130, b.top, b.bottom);
+        if (Math.hypot(cx - yesCx, cy - yesCy) < 100) {
+          const ang = Math.atan2(cy - yesCy, cx - yesCx) || (Math.random() * Math.PI * 2);
+          cx = clamp(yesCx + Math.cos(ang) * 120, b.minX, b.maxX);
+          cy = clamp(yesCy + Math.sin(ang) * 120, b.minY, b.maxY);
         }
 
+        // Final hard clamp after Yes nudge
+        cx = clamp(cx, b.minX, b.maxX);
+        cy = clamp(cy, b.minY, b.maxY);
+
         noBtn.style.position = "fixed";
-        noBtn.style.left = nx + "px";
-        noBtn.style.top = ny + "px";
+        noBtn.style.left = cx + "px";
+        noBtn.style.top = cy + "px";
+        noBtn.style.right = "auto";
+        noBtn.style.bottom = "auto";
         noBtn.style.transform =
-          "translate(-50%, -50%) rotate(" + (rotate || 0) + "deg) scale(1.05)";
+          "translate(-50%, -50%) rotate(" + (rotate || 0) + "deg)";
         noBtn.classList.add("is-fleeing");
         window.clearTimeout(noBtn._settle);
         noBtn._settle = window.setTimeout(() => {
-          noBtn.style.transform =
-            "translate(-50%, -50%) rotate(0deg) scale(1)";
+          noBtn.style.transform = "translate(-50%, -50%) rotate(0deg)";
           noBtn.classList.remove("is-fleeing");
-        }, 320);
+        }, 220);
+        return { cx, cy };
       }
 
       function showTease(x, y) {
+        const v = viewport();
+        const tx = clamp(x, v.ox + 40, v.ox + v.w - 40);
+        const ty = clamp(y, v.oy + 40, v.oy + v.h - 40);
         tease.textContent = TEASES[Math.floor(Math.random() * TEASES.length)];
-        tease.style.left = x + "px";
-        tease.style.top = y + "px";
+        tease.style.left = tx + "px";
+        tease.style.top = ty + "px";
         tease.classList.add("show");
         window.clearTimeout(teaseTimer);
         teaseTimer = window.setTimeout(() => tease.classList.remove("show"), 700);
@@ -675,50 +703,63 @@
 
       function moveNoAway(clientX, clientY) {
         const now = Date.now();
-        if (now - lastFlee < 90) return;
+        if (now - lastFlee < 70) return;
         lastFlee = now;
 
-        const rect = noBtn.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const btnW = rect.width;
-        const btnH = rect.height;
-        const b = safeBounds(btnW, btnH);
+        const prev = noBtn.getBoundingClientRect();
+        const oldCx = prev.left + prev.width / 2;
+        const oldCy = prev.top + prev.height / 2;
 
-        let dx = cx - clientX;
-        let dy = cy - clientY;
-        let dist = Math.hypot(dx, dy) || 1;
-
-        // Playful zig-zag: flee + sideways hop + occasional teleport
-        const mode = Math.random();
-        let nx, ny, rot;
-
-        if (mode < 0.25) {
-          // Teleport to a random safe corner-ish spot
-          nx = b.left + Math.random() * (b.right - b.left);
-          ny = b.top + Math.random() * (b.bottom - b.top);
-          rot = (Math.random() - 0.5) * 36;
-        } else {
-          const jump = 100 + Math.random() * 90;
-          const side = (Math.random() < 0.5 ? -1 : 1) * (40 + Math.random() * 70);
-          const ux = dx / dist;
-          const uy = dy / dist;
-          nx = cx + ux * jump - uy * side;
-          ny = cy + uy * jump + ux * side;
-          rot = (Math.random() - 0.5) * 28;
-        }
-
+        // Update label first so width is measured correctly before clamping
         noLabelIdx = (noLabelIdx + 1) % NO_LABELS.length;
         noBtn.textContent = NO_LABELS[noLabelIdx];
-        placeNo(nx, ny, rot);
-        showTease(cx, cy - 28);
+        void noBtn.offsetWidth;
+
+        const btnW = noBtn.offsetWidth || 96;
+        const btnH = noBtn.offsetHeight || 48;
+        const b = centerBounds(btnW, btnH);
+
+        // Random direction generally away from cursor (± ~100°)
+        const away = Math.atan2(oldCy - clientY, oldCx - clientX);
+        let nx = oldCx;
+        let ny = oldCy;
+        let rot = (Math.random() - 0.5) * 24;
+
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const angle = away + (Math.random() - 0.5) * (Math.PI * 1.15);
+          const jump = 90 + Math.random() * 150;
+          const candX = clamp(oldCx + Math.cos(angle) * jump, b.minX, b.maxX);
+          const candY = clamp(oldCy + Math.sin(angle) * jump, b.minY, b.maxY);
+          // Prefer a spot that actually moved and stays farther from cursor
+          const moved = Math.hypot(candX - oldCx, candY - oldCy) > 40;
+          const farther =
+            Math.hypot(candX - clientX, candY - clientY) >=
+            Math.hypot(oldCx - clientX, oldCy - clientY) - 10;
+          if (moved && farther) {
+            nx = candX;
+            ny = candY;
+            rot = (angle * 180) / Math.PI * 0.08;
+            break;
+          }
+          nx = candX;
+          ny = candY;
+        }
+
+        // If still too close to cursor (corner trap), jump to a random on-screen point
+        if (Math.hypot(nx - clientX, ny - clientY) < 90) {
+          nx = b.minX + Math.random() * Math.max(1, b.maxX - b.minX);
+          ny = b.minY + Math.random() * Math.max(1, b.maxY - b.minY);
+        }
+
+        placeNoCenter(nx, ny, rot);
+        showTease(oldCx, oldCy - 24);
       }
 
       function shouldFlee(clientX, clientY) {
         const rect = noBtn.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
-        return Math.hypot(clientX - cx, clientY - cy) < 130;
+        return Math.hypot(clientX - cx, clientY - cy) < 120;
       }
 
       /* Yes: lean toward cursor when nearby */
@@ -773,7 +814,7 @@
         if (!noBtn.style.left) return;
         const nx = parseFloat(noBtn.style.left);
         const ny = parseFloat(noBtn.style.top);
-        if (!Number.isNaN(nx) && !Number.isNaN(ny)) placeNo(nx, ny, 0);
+        if (!Number.isNaN(nx) && !Number.isNaN(ny)) placeNoCenter(nx, ny, 0);
       });
 
       /* ---- Yes ---- */
