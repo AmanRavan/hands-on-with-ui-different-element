@@ -532,14 +532,16 @@
 
     .date-btn .unlock-eta {
       display: block;
-      font-size: 0.62rem;
+      font-size: 0.58rem;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.02em;
       text-transform: uppercase;
       color: var(--accent);
       margin-bottom: 0.35rem;
-      min-height: 1.1em;
-      line-height: 1.2;
+      min-height: 2.2em;
+      line-height: 1.25;
+      padding: 0 0.15rem;
+      white-space: normal;
     }
 
     .date-btn.selected .unlock-eta {
@@ -1223,8 +1225,8 @@
     <!-- Step 2: Date -->
     <section class="stage panel" id="step-date" aria-labelledby="date-title" hidden>
       <h1 class="brand" id="date-title">Pick a day</h1>
-      <p class="sub">Dates unlock one by one — Dec 6 first, then each day after. Locked days show time left.</p>
-      <p class="hint" id="date-unlock-hint">December 2026</p>
+      <p class="sub">Unlocks in IST — Dec 6 opens on 1 Dec, then one new day each morning after.</p>
+      <p class="hint" id="date-unlock-hint">December 2026 · Asia/Kolkata</p>
       <div class="grid-dates" id="date-grid" role="group" aria-label="Available dates"></div>
       <div class="play-area date-play" id="date-play">
         <div class="yes-wrap">
@@ -1855,15 +1857,23 @@
         },
       });
 
-      /* ---- Dates (unlock one-by-one on that calendar day) ---- */
+      /* ---- Dates: unlock in IST, 5 days early (Dec 6 → 1 Dec IST, etc.) ---- */
       const dateGrid = document.getElementById("date-grid");
       const dateNext = document.getElementById("date-next");
       const dateUnlockHint = document.getElementById("date-unlock-hint");
       const DATE_YEAR = 2026;
-      const DATE_MONTH = 11; // December
+      const UNLOCK_LEAD_DAYS = 5; // Dec 6 unlocks on Dec 1 IST
+      const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 
+      function pad2(n) {
+        return String(n).padStart(2, "0");
+      }
+
+      /** Instant when `day` Dec becomes selectable (00:00 Asia/Kolkata). */
       function unlockAtForDay(day) {
-        return new Date(DATE_YEAR, DATE_MONTH, day, 0, 0, 0, 0);
+        const unlockDay = day - UNLOCK_LEAD_DAYS; // 6→1, 7→2, …
+        // 00:00 IST on unlockDay Dec 2026 == 18:30 UTC previous calendar day
+        return new Date(Date.UTC(DATE_YEAR, 11, unlockDay, 0, 0, 0, 0) - IST_OFFSET_MS);
       }
 
       function isDateUnlocked(day, now) {
@@ -1872,27 +1882,29 @@
 
       function formatUnlockCountdown(ms) {
         if (ms <= 0) return "Unlocked";
-        const totalSec = Math.ceil(ms / 1000);
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
         const days = Math.floor(totalSec / 86400);
         const hours = Math.floor((totalSec % 86400) / 3600);
         const mins = Math.floor((totalSec % 3600) / 60);
         const secs = totalSec % 60;
-        if (days >= 1) {
-          return days + "d " + hours + "h left";
-        }
-        if (hours >= 1) {
-          return hours + "h " + mins + "m left";
-        }
-        if (mins >= 1) {
-          return mins + "m " + secs + "s left";
-        }
-        return secs + "s left";
+        return (
+          days + "d " +
+          pad2(hours) + "h " +
+          pad2(mins) + "m " +
+          pad2(secs) + "s"
+        );
       }
 
-      function daysUntilDec6(now) {
-        const ms = unlockAtForDay(6) - (now || new Date());
-        if (ms <= 0) return 0;
-        return Math.ceil(ms / 86400000);
+      function formatIstClock(now) {
+        return now.toLocaleString("en-IN", {
+          timeZone: "Asia/Kolkata",
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        });
       }
 
       DATES.forEach(({ day, dow }) => {
@@ -1916,12 +1928,17 @@
 
       function refreshDateUnlocks() {
         const now = new Date();
-        const until6 = daysUntilDec6(now);
-        if (until6 > 0) {
+        const nextLocked = DATES.find(function (d) {
+          return !isDateUnlocked(d.day, now);
+        });
+        if (nextLocked) {
           dateUnlockHint.textContent =
-            "December 2026 · Dec 6 unlocks in " + until6 + " day" + (until6 === 1 ? "" : "s");
+            "IST now " + formatIstClock(now) +
+            " · next unlock Dec " + nextLocked.day +
+            " on " + (nextLocked.day - UNLOCK_LEAD_DAYS) + " Dec 00:00 IST";
         } else {
-          dateUnlockHint.textContent = "December 2026 · unlocked days are open";
+          dateUnlockHint.textContent =
+            "IST now " + formatIstClock(now) + " · all days unlocked";
         }
 
         dateGrid.querySelectorAll(".date-btn").forEach(function (btn) {
