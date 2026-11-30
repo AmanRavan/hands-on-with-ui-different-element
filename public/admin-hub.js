@@ -63,9 +63,71 @@
     return null;
   }
 
+  function isQuickSelectGame(g) {
+    return (
+      g.mode === "yesno" ||
+      g.mode === "rather" ||
+      g.mode === "never" ||
+      g.mode === "mostlikely"
+    );
+  }
+
+  function gameCardHtml(g) {
+    return (
+      "<button type='button' class='admin-game-card' data-game='" +
+      escapeHtml(g.id) +
+      "' data-action='play'>" +
+      "<span class='g-kicker'>" +
+      escapeHtml(g.kicker) +
+      "</span>" +
+      "<span class='g-title'>" +
+      escapeHtml(g.title) +
+      "</span>" +
+      "<span class='g-desc'>" +
+      escapeHtml(g.desc) +
+      "</span>" +
+      "<span class='g-actions'>" +
+      "<span data-action='play'>Play</span>" +
+      "<span data-action='responses'>Responses</span>" +
+      "</span></button>"
+    );
+  }
+
+  function appendGamesByKicker(sections, list) {
+    let lastKick = "";
+    list.forEach(function (g) {
+      if (g.kicker !== lastKick) {
+        lastKick = g.kicker;
+        sections.push(
+          '<p class="admin-game-section">' + escapeHtml(lastKick) + "</p>"
+        );
+      }
+      sections.push(gameCardHtml(g));
+    });
+  }
+
   function renderGameGrid() {
     const grid = document.getElementById("admin-game-grid");
     const sections = [];
+    const quick = [];
+    const rest = [];
+    COUPLE_GAMES.forEach(function (g) {
+      if (isQuickSelectGame(g)) quick.push(g);
+      else rest.push(g);
+    });
+
+    // Just-select (tap) games first
+    if (quick.length) {
+      sections.push(
+        '<p class="admin-game-section">Just select · tap to answer</p>'
+      );
+      quick.forEach(function (g) {
+        sections.push(gameCardHtml(g));
+      });
+    }
+
+    appendGamesByKicker(sections, rest);
+
     sections.push(
       '<p class="admin-game-section">Tools</p>' +
         "<button type='button' class='admin-game-card' data-tool='responses'>" +
@@ -74,32 +136,6 @@
         "<span class='g-desc'>Answers from the Dec date flow.</span>" +
         "<span class='g-actions'><span>Open</span></span></button>"
     );
-
-    let lastKick = "";
-    COUPLE_GAMES.forEach(function (g) {
-      if (g.kicker !== lastKick) {
-        lastKick = g.kicker;
-        sections.push('<p class="admin-game-section">' + escapeHtml(lastKick) + "</p>");
-      }
-      sections.push(
-        "<button type='button' class='admin-game-card' data-game='" +
-          escapeHtml(g.id) +
-          "' data-action='play'>" +
-          "<span class='g-kicker'>" +
-          escapeHtml(g.kicker) +
-          "</span>" +
-          "<span class='g-title'>" +
-          escapeHtml(g.title) +
-          "</span>" +
-          "<span class='g-desc'>" +
-          escapeHtml(g.desc) +
-          "</span>" +
-          "<span class='g-actions'>" +
-          "<span data-action='play'>Play</span>" +
-          "<span data-action='responses'>Responses</span>" +
-          "</span></button>"
-      );
-    });
 
     sections.push(
       '<p class="admin-game-section">Links</p>' +
