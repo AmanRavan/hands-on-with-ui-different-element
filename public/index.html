@@ -712,6 +712,64 @@
     .admin-meta { color: var(--muted); font-size: 0.78rem; }
     .admin-empty { color: var(--muted); text-align: center; padding: 1.25rem 0; }
     .admin-hidden { display: none !important; }
+
+    .q-progress {
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+      font-weight: 600;
+    }
+
+    .q-text {
+      font-family: "Fraunces", serif;
+      font-size: clamp(1.35rem, 4.5vw, 1.85rem);
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 1.5rem;
+      text-wrap: balance;
+    }
+
+    .q-row {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-q-yes {
+      background: var(--yes);
+      color: var(--yes-ink);
+      box-shadow: 0 10px 24px color-mix(in srgb, var(--yes) 28%, transparent);
+    }
+
+    .btn-q-no {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    }
+
+    .btn-q-yes:hover { transform: translateY(-2px) scale(1.04); }
+    .btn-q-no:hover { transform: translateY(-2px); }
+
+    .summary-answers {
+      margin-top: 1rem;
+      text-align: left;
+      max-width: 28rem;
+      margin-left: auto;
+      margin-right: auto;
+      font-size: 0.95rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .summary-answers li {
+      margin: 0.35rem 0;
+      list-style: none;
+    }
+
+    .summary-answers strong { color: var(--ink); }
   </style>
 </head>
 <body data-theme="blush">
@@ -763,6 +821,7 @@
                 <th>Date</th>
                 <th>Place</th>
                 <th>No tries</th>
+                <th>Answers</th>
                 <th>Meta</th>
               </tr>
             </thead>
@@ -801,7 +860,18 @@
       </div>
     </section>
 
-    <!-- Step 3: Place -->
+    <!-- Step 3: Date vibes / kiss questions -->
+    <section class="stage panel" id="step-questions" aria-labelledby="q-title" hidden>
+      <p class="q-progress" id="q-progress">Question 1 of 3</p>
+      <h1 class="brand" id="q-title" style="font-size:clamp(1.8rem,5vw,2.6rem);">A few soft questions</h1>
+      <p class="q-text" id="q-text">—</p>
+      <div class="q-row">
+        <button type="button" class="btn btn-q-yes" id="q-yes">Yes ♥</button>
+        <button type="button" class="btn btn-q-no" id="q-no">No</button>
+      </div>
+    </section>
+
+    <!-- Step 4: Place -->
     <section class="stage panel" id="step-place" aria-labelledby="place-title" hidden>
       <h1 class="brand" id="place-title">Where to?</h1>
       <p class="sub">Home cozy, or out somewhere nice — your call.</p>
@@ -814,12 +884,13 @@
       </div>
     </section>
 
-    <!-- Step 4: Confirm -->
+    <!-- Step 5: Confirm -->
     <section class="stage panel" id="step-done" aria-labelledby="done-title" hidden>
       <h1 class="brand celebrate" id="done-title">It's a date</h1>
       <div class="confirm-card">
         <p>See you on <strong id="summary-date">—</strong>.</p>
         <p>We’ll keep it <strong id="summary-place">—</strong>.</p>
+        <ul class="summary-answers" id="summary-answers"></ul>
         <p class="sub" style="margin: 1.5rem auto 0;">I’ll take care of the rest.</p>
       </div>
     </section>
@@ -836,14 +907,51 @@
         { day: 11, dow: "Fri" },
       ];
 
-      const state = { date: null, place: null };
+      const state = { date: null, place: null, answers: [] };
+
+      /* Per-day vibe questions (real Yes/No — both count) */
+      const DAY_QUESTIONS = {
+        6: [
+          "Are we good for a soft kiss?",
+          "French kiss — yes or no?",
+          "Tongue while kissing?",
+        ],
+        7: [
+          "Hold hands the whole evening?",
+          "A forehead kiss?",
+          "A longer kiss before goodbye?",
+        ],
+        8: [
+          "Cuddle close on the couch?",
+          "Kiss on the neck — okay?",
+          "Make out a little?",
+        ],
+        9: [
+          "Sit really close / almost on my lap?",
+          "Slow passionate kiss?",
+          "Hands in hair while we kiss?",
+        ],
+        10: [
+          "Whisper while kissing?",
+          "A soft bite on the lip?",
+          "Hands on waist / back while we kiss?",
+        ],
+        11: [
+          "All the kisses from this week again?",
+          "Overnight cuddle?",
+          "A sleepy morning kiss?",
+        ],
+      };
 
       const panels = {
         ask: document.getElementById("step-ask"),
         date: document.getElementById("step-date"),
+        questions: document.getElementById("step-questions"),
         place: document.getElementById("step-place"),
         done: document.getElementById("step-done"),
       };
+
+      let qIndex = 0;
 
       function show(name) {
         Object.entries(panels).forEach(([key, el]) => {
@@ -1046,8 +1154,43 @@
 
       dateNext.addEventListener("click", () => {
         if (!state.date) return;
-        show("place");
+        state.answers = [];
+        qIndex = 0;
+        renderQuestion();
+        show("questions");
       });
+
+      /* ---- Per-date questions ---- */
+      const qText = document.getElementById("q-text");
+      const qProgress = document.getElementById("q-progress");
+
+      function currentQuestions() {
+        return DAY_QUESTIONS[state.date] || [];
+      }
+
+      function renderQuestion() {
+        const qs = currentQuestions();
+        const q = qs[qIndex];
+        qProgress.textContent =
+          "Question " + (qIndex + 1) + " of " + qs.length + " · Dec " + state.date;
+        qText.textContent = q || "—";
+      }
+
+      function answerQuestion(yes) {
+        const qs = currentQuestions();
+        const question = qs[qIndex];
+        if (!question) return;
+        state.answers.push({ question: question, answer: yes ? "Yes" : "No" });
+        qIndex += 1;
+        if (qIndex >= qs.length) {
+          show("place");
+          return;
+        }
+        renderQuestion();
+      }
+
+      document.getElementById("q-yes").addEventListener("click", () => answerQuestion(true));
+      document.getElementById("q-no").addEventListener("click", () => answerQuestion(false));
 
       /* ---- Place ---- */
       const placeNext = document.getElementById("place-next");
@@ -1075,10 +1218,23 @@
         document.getElementById("summary-date").textContent = dateLabel;
         document.getElementById("summary-place").textContent =
           state.place === "Home" ? "at home" : "out";
+
+        const ansEl = document.getElementById("summary-answers");
+        ansEl.innerHTML = state.answers
+          .map(function (a) {
+            return (
+              "<li>" +
+              a.question +
+              " — <strong>" +
+              a.answer +
+              "</strong></li>"
+            );
+          })
+          .join("");
+
         spawnHearts(18);
         show("done");
 
-        // Log response + how many times No escaped
         fetch("/api/response", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1087,6 +1243,7 @@
             dateLabel: dateLabel,
             place: state.place,
             escapes: escapes,
+            answers: state.answers,
           }),
         }).catch(function () { /* ignore offline */ });
       });
@@ -1201,12 +1358,26 @@
             const meta = [r.country, (r.userAgent || "").slice(0, 40)]
               .filter(Boolean)
               .join(" · ");
+            const answers = Array.isArray(r.answers) ? r.answers : [];
+            const ansHtml = answers.length
+              ? answers
+                  .map(function (a) {
+                    return (
+                      escapeHtml(a.question) +
+                      ": <strong>" +
+                      escapeHtml(a.answer) +
+                      "</strong>"
+                    );
+                  })
+                  .join("<br>")
+              : "—";
             return (
               "<tr>" +
               "<td>" + escapeHtml(when) + "</td>" +
               "<td>" + escapeHtml(r.dateLabel || r.dateDay) + "</td>" +
               "<td>" + escapeHtml(r.place) + "</td>" +
               "<td><span class='admin-badge'>" + escapeHtml(String(tries)) + "</span></td>" +
+              "<td class='admin-meta'>" + ansHtml + "</td>" +
               "<td class='admin-meta'>" + escapeHtml(meta) + "</td>" +
               "</tr>"
             );

@@ -85,6 +85,17 @@ async function handleSubmit(request, env) {
     return json({ ok: false, error: "invalid_payload" }, 400);
   }
 
+  const answers = [];
+  if (Array.isArray(body.answers)) {
+    for (const row of body.answers.slice(0, 12)) {
+      const question = clip(row && row.question, 160);
+      const answer = clip(row && row.answer, 8);
+      if (!question) continue;
+      if (answer !== "Yes" && answer !== "No") continue;
+      answers.push({ question, answer });
+    }
+  }
+
   const id = crypto.randomUUID();
   const record = {
     id,
@@ -93,6 +104,7 @@ async function handleSubmit(request, env) {
     place,
     escapes,
     tries: escapes,
+    answers,
     createdAt: new Date().toISOString(),
     userAgent: clip(request.headers.get("User-Agent"), 240),
     country: clip(request.cf && request.cf.country, 8),
