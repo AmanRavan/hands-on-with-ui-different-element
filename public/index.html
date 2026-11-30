@@ -1892,10 +1892,11 @@
 
         lockQuestions(700);
 
+        // Shortcut: Yes to every remaining kiss/hug question
         while (qIndex < qs.length) {
           state.answers.push({
             question: qs[qIndex],
-            answer: "Always yes for lifetime",
+            answer: "Yes",
             phase: "kiss",
           });
           qIndex += 1;
