@@ -12,6 +12,8 @@ Interactive date-ask UI — runaway **No** button, Dec 6–11 date picker, Home/
 
 ## Auto-deploy
 
-Every push to `main` deploys via GitHub Actions → Cloudflare Workers.
+Every push to `main` should trigger Cloudflare automatically.
 
-One-time: add repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (see [SETUP.md](./SETUP.md)).
+Last README check: 30 Nov 2026 — testing that a git push kicks off the Cloudflare pipeline.
+
+One-time (GitHub Actions path): add repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (see [SETUP.md](./SETUP.md)).
