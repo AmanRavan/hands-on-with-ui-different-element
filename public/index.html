@@ -1888,19 +1888,17 @@
         if (questionsLocked) return;
         if (state.phase !== "kiss") return;
         const qs = currentQuestions();
-        if (!qs[qIndex]) return;
+        const question = qs[qIndex];
+        if (!question) return;
 
-        lockQuestions(700);
-
-        // Shortcut: Yes to every remaining kiss/hug question
-        while (qIndex < qs.length) {
-          state.answers.push({
-            question: qs[qIndex],
-            answer: "Yes",
-            phase: "kiss",
-          });
-          qIndex += 1;
-        }
+        // Same as Yes — one question only; she can pick this or Yes each time
+        lockQuestions(600);
+        state.answers.push({
+          question: question,
+          answer: "Always yes for lifetime",
+          phase: "kiss",
+        });
+        qIndex += 1;
         finishOrNextQuestion();
       }
 
