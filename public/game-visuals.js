@@ -18,6 +18,7 @@
     "Deep bond": "🌊",
     "Arranged → bond": "🪷",
     "Heart & heat": "🌶️",
+    "Extra spicy": "🔥",
   };
 
   const KICKER_HUE = {
@@ -36,6 +37,7 @@
     "Deep bond": 230,
     "Arranged → bond": 310,
     "Heart & heat": 355,
+    "Extra spicy": 5,
   };
 
   const ID_EMOJI = {
@@ -92,6 +94,18 @@
     "forever-rather-spicy": "✨",
     "rapid-deep": "⚡",
     "rapid-spicy": "🌶️",
+    "spice-yesno-hot": "🌡️",
+    "spice-yesno-wild": "🃏",
+    "spice-rather-hot": "🔥",
+    "spice-rather-wild": "✨",
+    "spice-never-hot": "🌶️",
+    "spice-never-wild": "😈",
+    "spice-likely-hot": "🗺️",
+    "spice-likely-wild": "🌪️",
+    "spice-greenlight": "🟢",
+    "spice-tempo": "🎚️",
+    "spice-afterglow": "😌",
+    "spice-signals": "📶",
     "hot-flirtyq": "💌",
     "hot-cinema": "🎬",
     "hot-quiz": "💗",

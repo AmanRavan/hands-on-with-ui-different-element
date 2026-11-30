@@ -204,6 +204,7 @@
       "Deep bond": "🌊",
       "Arranged → bond": "🪷",
       "Heart & heat": "🌶️",
+      "Extra spicy": "🔥",
     };
     return map[kicker] || "✨";
   }
