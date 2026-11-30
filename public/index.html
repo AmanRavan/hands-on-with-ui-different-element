@@ -2445,6 +2445,13 @@
           desc: "Know-each-other prompts — answer in your style.",
         },
         {
+          id: "lovely",
+          kicker: "Link",
+          title: "Lovely couple games",
+          desc: "Open trylovely.app — free games for two.",
+          href: "https://trylovely.app/",
+        },
+        {
           id: "soon",
           kicker: "Soon",
           title: "More games",
@@ -2512,6 +2519,7 @@
             "<button type='button' class='admin-game-card' data-game='" +
             escapeHtml(g.id) +
             "'" +
+            (g.href ? " data-href='" + escapeHtml(g.href) + "'" : "") +
             (g.disabled ? " disabled" : "") +
             ">" +
             "<span class='g-kicker'>" + escapeHtml(g.kicker) + "</span>" +
@@ -2523,6 +2531,11 @@
         grid.querySelectorAll("[data-game]").forEach(function (btn) {
           btn.addEventListener("click", function () {
             const id = btn.getAttribute("data-game");
+            const href = btn.getAttribute("data-href");
+            if (href) {
+              window.open(href, "_blank", "noopener,noreferrer");
+              return;
+            }
             if (id === "responses") {
               showAdminView("responses");
               loadResponses();
