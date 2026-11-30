@@ -1744,7 +1744,7 @@
         <!-- Hub: pick a tool / game -->
         <div id="admin-view-home">
           <p class="admin-stats" style="margin-top:0;">
-            Couple games + Hot &amp; flirty list + date log. Each game has its own responses.
+            Every tap is tracked per game. Open Responses on a card, or All game responses in Tools.
           </p>
           <div class="admin-game-grid" id="admin-game-grid"></div>
         </div>
@@ -1832,16 +1832,19 @@
           </div>
         </div>
 
-        <!-- Per-game response history -->
+        <!-- Per-game / all-game response history -->
         <div id="admin-view-game-resp" class="admin-hidden">
           <button type="button" class="admin-back" id="admin-back-game-resp">← Dashboard</button>
           <div class="admin-actions" style="justify-content: space-between;">
             <p class="admin-stats" id="cg-resp-stats" style="margin:0;">—</p>
-            <div style="display:flex;gap:0.45rem;">
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
               <button type="button" class="admin-btn" id="cg-resp-play">Play</button>
               <button type="button" class="admin-btn ghost" id="cg-resp-refresh">Refresh</button>
             </div>
           </div>
+          <p class="admin-stats" id="cg-resp-track-note" style="margin:0 0 0.75rem;">
+            Every tap is saved. Partial rounds stay logged if you leave early.
+          </p>
           <div id="cg-resp-list"></div>
           <p class="admin-empty admin-hidden" id="cg-resp-empty">No sessions for this game yet.</p>
         </div>

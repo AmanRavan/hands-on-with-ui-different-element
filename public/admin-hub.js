@@ -31,6 +31,9 @@
   let pendingChoice = "";
   let cgStreak = 0;
   let cgBestStreak = 0;
+  let cgSessionId = "";
+  let cgRespFilter = "";
+  let gameSessionCounts = {};
 
   const CELEBRATE_EMOJI = ["🎉", "💕", "✨", "💖", "🌸", "⭐", "🥰", "💫", "🎈", "💗"];
 
@@ -119,8 +122,47 @@
     if (name === "responses") adminTitle.textContent = "Date responses";
     if (name === "dates") adminTitle.textContent = "Unlock dates";
     if (name === "game" && activeGame) adminTitle.textContent = activeGame.title;
-    if (name === "game-resp" && activeGame) {
-      adminTitle.textContent = activeGame.title + " · responses";
+    if (name === "game-resp") {
+      adminTitle.textContent = activeGame
+        ? activeGame.title + " · responses"
+        : "All game responses";
+    }
+  }
+
+  function newSessionId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "s-" + Date.now() + "-" + Math.floor(Math.random() * 1e9);
+  }
+
+  async function persistGameSession(complete) {
+    if (!activeGame || !cgAnswers.length || !adminToken()) return false;
+    if (!cgSessionId) cgSessionId = newSessionId();
+    try {
+      const res = await fetch("/api/admin/game", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + adminToken(),
+        },
+        body: JSON.stringify({
+          id: cgSessionId,
+          game: activeGame.id,
+          title: activeGame.title,
+          mode: activeGame.mode,
+          answers: cgAnswers,
+          complete: !!complete,
+        }),
+      });
+      const data = await res.json().catch(function () {
+        return {};
+      });
+      if (data && data.ok && data.id) {
+        cgSessionId = data.id;
+        return true;
+      }
+      return false;
+    } catch (e) {
+      return false;
     }
   }
 
@@ -142,6 +184,8 @@
 
   function gameCardHtml(g) {
     const art = artFor(g);
+    const n = gameSessionCounts[g.id] || 0;
+    const respLabel = n ? "Responses · " + n : "Responses";
     const body =
       "<span class='g-kicker'>" +
       escapeHtml(g.kicker) +
@@ -154,7 +198,9 @@
       "</span>" +
       "<span class='g-actions'>" +
       "<span data-action='play'>Play</span>" +
-      "<span data-action='responses'>Responses</span>" +
+      "<span data-action='responses'>" +
+      escapeHtml(respLabel) +
+      "</span>" +
       "</span>";
     return cardShell(
       art.emoji,
@@ -226,8 +272,9 @@
     });
   }
 
-  function renderGameGrid() {
+  async function renderGameGrid() {
     const grid = document.getElementById("admin-game-grid");
+    await refreshGameCounts();
     const sections = [];
     const quick = [];
     const rest = [];
@@ -258,6 +305,15 @@
           "Open any Dec day early with admin PIN login.",
           "Manage",
           "data-tool='dates'"
+        ) +
+        toolCardHtml(
+          "📊",
+          250,
+          "Tool",
+          "All game responses",
+          "Every tap from every couple game, in one place.",
+          "Open",
+          "data-tool='game-responses'"
         ) +
         toolCardHtml(
           "💌",
@@ -351,6 +407,13 @@
           loadResponses();
           return;
         }
+        if (btn.getAttribute("data-tool") === "game-responses") {
+          activeGame = null;
+          cgRespFilter = "";
+          showAdminView("game-resp");
+          loadGameResponses("");
+          return;
+        }
         if (btn.getAttribute("data-tool") === "dates") {
           showAdminView("dates");
           renderDateUnlockPanel();
@@ -366,6 +429,7 @@
         if (!game) return;
         activeGame = game;
         if (action === "responses") {
+          cgRespFilter = game.id;
           showAdminView("game-resp");
           loadGameResponses(game.id);
         } else {
@@ -544,17 +608,45 @@
       .join("");
   }
 
+  async function refreshGameCounts() {
+    if (!adminToken()) return;
+    try {
+      const res = await fetch("/api/admin/game", {
+        headers: { Authorization: "Bearer " + adminToken() },
+      });
+      if (!res.ok) return;
+      const data = await res.json().catch(function () {
+        return {};
+      });
+      if (!data.ok) return;
+      const counts = {};
+      (data.sessions || []).forEach(function (s) {
+        if (!s || !s.game) return;
+        counts[s.game] = (counts[s.game] || 0) + 1;
+      });
+      gameSessionCounts = counts;
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
   async function loadGameResponses(gameId) {
     const stats = document.getElementById("cg-resp-stats");
     const listEl = document.getElementById("cg-resp-list");
     const empty = document.getElementById("cg-resp-empty");
+    const playBtn = document.getElementById("cg-resp-play");
+    cgRespFilter = gameId || "";
     stats.textContent = "Loading…";
     listEl.innerHTML = "";
     empty.classList.add("admin-hidden");
-    const res = await fetch(
-      "/api/admin/game?game=" + encodeURIComponent(gameId),
-      { headers: { Authorization: "Bearer " + adminToken() } }
-    );
+    if (playBtn) playBtn.classList.toggle("admin-hidden", !cgRespFilter);
+
+    const url = cgRespFilter
+      ? "/api/admin/game?game=" + encodeURIComponent(cgRespFilter)
+      : "/api/admin/game";
+    const res = await fetch(url, {
+      headers: { Authorization: "Bearer " + adminToken() },
+    });
     if (res.status === 401) {
       sessionStorage.removeItem(TOKEN_KEY);
       showAdminDash(false);
@@ -570,20 +662,43 @@
       return;
     }
     const sessions = data.sessions || [];
+    if (!cgRespFilter) {
+      const counts = {};
+      sessions.forEach(function (s) {
+        if (!s || !s.game) return;
+        counts[s.game] = (counts[s.game] || 0) + 1;
+      });
+      gameSessionCounts = counts;
+    }
+    const label = activeGame
+      ? activeGame.title
+      : cgRespFilter
+        ? cgRespFilter
+        : "All games";
     stats.textContent =
       sessions.length +
       " session" +
       (sessions.length === 1 ? "" : "s") +
       " · " +
-      (activeGame ? activeGame.title : gameId);
+      label;
     if (!sessions.length) {
+      empty.textContent = cgRespFilter
+        ? "No sessions for this game yet."
+        : "No game responses yet — play any game to start tracking.";
       empty.classList.remove("admin-hidden");
       return;
     }
     listEl.innerHTML = sessions
       .map(function (s) {
-        const when = s.createdAt ? new Date(s.createdAt).toLocaleString() : "—";
+        const when = s.updatedAt
+          ? new Date(s.updatedAt).toLocaleString()
+          : s.createdAt
+            ? new Date(s.createdAt).toLocaleString()
+            : "—";
         const answers = Array.isArray(s.answers) ? s.answers : [];
+        const gameMeta = findGame(s.game);
+        const title = s.title || (gameMeta && gameMeta.title) || s.game || "Game";
+        const status = s.complete ? "Complete" : "Partial";
         const body = answers
           .map(function (a) {
             return (
@@ -598,10 +713,14 @@
         return (
           "<div class='tq-done' style='margin-bottom:1rem'>" +
           "<p class='admin-stats' style='margin:0'>" +
+          escapeHtml(title) +
+          " · " +
           escapeHtml(when) +
           " · " +
           answers.length +
-          " answers</p>" +
+          " answers · " +
+          status +
+          "</p>" +
           "<ul>" +
           body +
           "</ul></div>"
@@ -1184,7 +1303,7 @@
     document.getElementById("cg-done").classList.add("admin-hidden");
   }
 
-  function cgShowDone() {
+  async function cgShowDone() {
     document.getElementById("cg-play").classList.add("admin-hidden");
     document.getElementById("cg-done").classList.remove("admin-hidden");
     const art = artFor(activeGame || {});
@@ -1197,14 +1316,7 @@
     }).length;
     const msg = document.getElementById("cg-done-msg");
     if (msg) {
-      msg.textContent =
-        "Session saved — " +
-        answered +
-        " of " +
-        cgAnswers.length +
-        " answered" +
-        (cgBestStreak > 1 ? " · best streak " + cgBestStreak : "") +
-        ".";
+      msg.textContent = "Saving responses…";
     }
     document.getElementById("cg-summary").innerHTML = cgAnswers
       .map(function (a) {
@@ -1218,6 +1330,18 @@
       })
       .join("");
     fireBurst();
+    const saved = await persistGameSession(true);
+    if (msg) {
+      msg.textContent = saved
+        ? "Tracked · " +
+          answered +
+          " of " +
+          cgAnswers.length +
+          " answered" +
+          (cgBestStreak > 1 ? " · best streak " + cgBestStreak : "") +
+          "."
+        : "Finished locally — could not sync responses. Check login and retry View responses.";
+    }
   }
 
   function setupModeUI(mode) {
@@ -1352,6 +1476,7 @@
     cgAnswers = [];
     cgStreak = 0;
     cgBestStreak = 0;
+    cgSessionId = newSessionId();
     cgPrompts = promptListFor(game);
     if (!game.daily && cgPrompts.length > 1) {
       cgPrompts = shuffleArray(cgPrompts);
@@ -1374,21 +1499,15 @@
       if (cgStreak > 0 && cgStreak % 5 === 0) fireBurst();
     }
     cgIndex += 1;
-    if (cgIndex >= cgPrompts.length) {
-      const bar = document.getElementById("cg-bar");
-      if (bar) bar.style.width = "100%";
-      cgShowDone();
-      fetch("/api/admin/game", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + adminToken(),
-        },
-        body: JSON.stringify({ game: activeGame.id, answers: cgAnswers }),
-      }).catch(function () {});
+    const finished = cgIndex >= cgPrompts.length;
+    if (!finished) {
+      persistGameSession(false);
+      renderCouplePrompt();
       return;
     }
-    renderCouplePrompt();
+    const bar = document.getElementById("cg-bar");
+    if (bar) bar.style.width = "100%";
+    cgShowDone();
   }
 
   function submitTextAnswer() {
@@ -1445,37 +1564,48 @@
     });
   }
   document.getElementById("cg-restart").addEventListener("click", function () {
-    if (activeGame) startCoupleGame(activeGame);
+    if (!activeGame) return;
+    if (cgAnswers.length) persistGameSession(false);
+    startCoupleGame(activeGame);
   });
   document.getElementById("cg-again").addEventListener("click", function () {
     if (activeGame) startCoupleGame(activeGame);
   });
   document.getElementById("cg-view-resp").addEventListener("click", function () {
     if (!activeGame) return;
+    persistGameSession(false);
+    cgRespFilter = activeGame.id;
     showAdminView("game-resp");
     loadGameResponses(activeGame.id);
   });
   document.getElementById("cg-to-resp").addEventListener("click", function () {
     if (!activeGame) return;
+    cgRespFilter = activeGame.id;
     showAdminView("game-resp");
     loadGameResponses(activeGame.id);
   });
   document.getElementById("cg-to-dash").addEventListener("click", function () {
     showAdminView("home");
+    renderGameGrid();
   });
   document.getElementById("admin-back-game").addEventListener("click", function () {
+    if (cgAnswers.length) persistGameSession(false);
     showAdminView("home");
+    renderGameGrid();
   });
   document.getElementById("admin-back-game-resp").addEventListener("click", function () {
     showAdminView("home");
+    renderGameGrid();
   });
   document.getElementById("cg-resp-play").addEventListener("click", function () {
-    if (!activeGame) return;
-    startCoupleGame(activeGame);
+    const g = activeGame || findGame(cgRespFilter);
+    if (!g) return;
+    activeGame = g;
+    startCoupleGame(g);
     showAdminView("game");
   });
   document.getElementById("cg-resp-refresh").addEventListener("click", function () {
-    if (activeGame) loadGameResponses(activeGame.id);
+    loadGameResponses(cgRespFilter || (activeGame && activeGame.id) || "");
   });
   async function renderDateUnlockPanel() {
     const list = document.getElementById("date-unlock-list");

@@ -7,7 +7,7 @@ const INDEX_KEY = "index";
 const GAME_INDEX_KEY = "game:index";
 const DATE_UNLOCK_KEY = "date:force_unlocks";
 const MAX_RESPONSES = 500;
-const MAX_GAMES = 200;
+const MAX_GAMES = 500;
 
 /** Shared unlock codes — same on every device after redeem */
 const DATE_UNLOCK_CODES = {
@@ -222,14 +222,14 @@ async function handleGameSubmit(request, env) {
     return json({ ok: false, error: "invalid_json" }, 400);
   }
 
-  const game = clip(body.game, 40);
+  const game = clip(body.game, 64);
   if (!game) {
     return json({ ok: false, error: "invalid_game" }, 400);
   }
 
   const answers = [];
   if (Array.isArray(body.answers)) {
-    for (const row of body.answers.slice(0, 80)) {
+    for (const row of body.answers.slice(0, 120)) {
       const question = clip(row && row.question, 280);
       const answer = clip(row && row.answer, 800);
       if (!question || !answer) continue;
@@ -237,31 +237,58 @@ async function handleGameSubmit(request, env) {
     }
   }
 
-  const id = crypto.randomUUID();
+  let id = clip(body.id, 64);
+  let createdAt = new Date().toISOString();
+  let isNew = true;
+
+  if (id) {
+    const existingRaw = await env.RESPONSES.get("g:" + id);
+    if (existingRaw) {
+      try {
+        const existing = JSON.parse(existingRaw);
+        if (existing && existing.type === "game" && existing.game === game) {
+          isNew = false;
+          createdAt = existing.createdAt || createdAt;
+        } else {
+          id = "";
+        }
+      } catch {
+        id = "";
+      }
+    }
+  }
+  if (!id) id = crypto.randomUUID();
+
   const record = {
     id,
     type: "game",
     game,
+    title: clip(body.title, 120) || game,
+    mode: clip(body.mode, 32),
     answers,
-    createdAt: new Date().toISOString(),
+    complete: !!body.complete,
+    updatedAt: new Date().toISOString(),
+    createdAt,
     userAgent: clip(request.headers.get("User-Agent"), 240),
     country: clip(request.cf && request.cf.country, 8),
   };
 
   await env.RESPONSES.put("g:" + id, JSON.stringify(record));
 
-  let index = [];
-  try {
-    index = JSON.parse((await env.RESPONSES.get(GAME_INDEX_KEY)) || "[]");
-    if (!Array.isArray(index)) index = [];
-  } catch {
-    index = [];
+  if (isNew) {
+    let index = [];
+    try {
+      index = JSON.parse((await env.RESPONSES.get(GAME_INDEX_KEY)) || "[]");
+      if (!Array.isArray(index)) index = [];
+    } catch {
+      index = [];
+    }
+    index.unshift(id);
+    if (index.length > MAX_GAMES) index = index.slice(0, MAX_GAMES);
+    await env.RESPONSES.put(GAME_INDEX_KEY, JSON.stringify(index));
   }
-  index.unshift(id);
-  if (index.length > MAX_GAMES) index = index.slice(0, MAX_GAMES);
-  await env.RESPONSES.put(GAME_INDEX_KEY, JSON.stringify(index));
 
-  return json({ ok: true, id });
+  return json({ ok: true, id, complete: record.complete, answers: answers.length });
 }
 
 async function handleGameList(request, env) {
@@ -273,7 +300,7 @@ async function handleGameList(request, env) {
   }
 
   const url = new URL(request.url);
-  const filterGame = clip(url.searchParams.get("game"), 40);
+  const filterGame = clip(url.searchParams.get("game"), 64);
 
   let index = [];
   try {
