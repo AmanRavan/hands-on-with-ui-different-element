@@ -621,6 +621,558 @@
     return (p && p.q) || "—";
   }
 
+  function pickVariant(list, salt) {
+    if (!list || !list.length) return "";
+    const n = Math.abs((salt || 0) + (cgIndex || 0) * 7);
+    return list[n % list.length];
+  }
+
+  function defaultAnswersFor(mode, game, p) {
+    const prompt = p || {};
+    if (prompt.default || prompt.guess) {
+      return {
+        answer: String(prompt.default || ""),
+        extra: String(prompt.guess || prompt.extra || ""),
+      };
+    }
+
+    const q = String(prompt.q || "");
+    const ql = q.toLowerCase();
+    const id = (game && game.id) || "";
+    const round = String(prompt.round || "").toLowerCase();
+    const salt =
+      (id.length || 0) +
+      q.length +
+      (cgAnswers ? cgAnswers.length : 0);
+
+    if (mode === "rather") {
+      return {
+        answer: pickVariant(
+          [
+            "Because it feels more like us.",
+            "That one sounds softer and more fun long-term.",
+            "I can already picture us doing this.",
+            "Honestly? Fewer regrets with this pick.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (mode === "story") {
+      if (cgIndex === 0) {
+        return {
+          answer: pickVariant(
+            [
+              "On a quiet Thursday, we left our phones face-down and walked until the city felt new…",
+              "It started with a shared umbrella, one wrong turn, and a bakery that shouldn't have been open…",
+              "We made a tiny rule for the night: no plans, only curiosity — and then the train doors closed…",
+            ],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      if (cgIndex >= cgPrompts.length - 1) {
+        return {
+          answer: pickVariant(
+            [
+              "…and we saved the rest of the story for another night.",
+              "…to be continued — same couch, next rainy evening.",
+              "…and somehow that became our favorite almost-ending.",
+            ],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      const prev = cgAnswers[cgAnswers.length - 1];
+      const seed = prev && prev.answer ? prev.answer.slice(0, 40) : "";
+      return {
+        answer: pickVariant(
+          [
+            "And because of that, we tried something slightly braver…",
+            "Then you looked at me like you already knew the next beat…",
+            "A tiny plot twist: we both wanted the same detour…",
+            "Next, the world got quieter — just us and one good idea…",
+          ],
+          salt
+        ) + (seed ? "" : ""),
+        extra: "",
+      };
+    }
+
+    if (mode === "rose") {
+      if (/thorn/.test(ql)) {
+        return {
+          answer: pickVariant(
+            [
+              "A stretch of the day felt heavier than I expected — I'm glad I can say that here.",
+              "Something small snagged my mood; naming it already helps.",
+              "I carried a quiet worry longer than I needed to.",
+            ],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      if (/bud/.test(ql)) {
+        return {
+          answer: pickVariant(
+            [
+              "Looking forward to one unhurried hour with you this week.",
+              "A soft plan: good food, no rush, and phones away for a bit.",
+              "Something small I'm excited for — and doing it together.",
+            ],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      return {
+        answer: pickVariant(
+          [
+            "A small win that still made me smile later.",
+            "A moment that felt warm for no dramatic reason — just good.",
+            "Hearing from you / being with you lifted the day.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (mode === "knowme") {
+      let real = pickVariant(
+        [
+          "Something cozy and familiar — no overthinking.",
+          "Whatever feels like home on a tired day.",
+          "A simple favorite I return to without apology.",
+        ],
+        salt
+      );
+      if (/meal|food|snack|drink|eat|comfort/.test(ql)) {
+        real = pickVariant(
+          [
+            "Warm noodles or rice when the day was long.",
+            "Something salty + something sweet — no debate.",
+            "A comfort meal I could eat on repeat.",
+          ],
+          salt
+        );
+      } else if (/movie|show|rewatch|song|music/.test(ql)) {
+        real = pickVariant(
+          [
+            "A comfort rewatch I know by heart.",
+            "Whatever we already quote at each other.",
+            "Something soft that resets my brain.",
+          ],
+          salt
+        );
+      } else if (/fear|worry|shy|secret/.test(ql)) {
+        real = pickVariant(
+          [
+            "Being misunderstood when I'm quiet.",
+            "Missing a season of us because life got loud.",
+            "Not saying the soft thing in time.",
+          ],
+          salt
+        );
+      } else if (/gift|compliment|love/.test(ql)) {
+        real = pickVariant(
+          [
+            "A thoughtful little thing that proves you noticed.",
+            "Words that feel specific — not generic praise.",
+            "Time together without a clock watching us.",
+          ],
+          salt
+        );
+      } else if (/sunday|lazy|rain|plan|hobby/.test(ql)) {
+        real = pickVariant(
+          [
+            "Slow morning, soft playlist, nowhere urgent to be.",
+            "Errands turned into a tiny adventure together.",
+            "One hobby attempt, lots of laughing, zero pressure.",
+          ],
+          salt
+        );
+      }
+      return {
+        answer: real,
+        extra: pickVariant(
+          [
+            "I think you'll say something close to this.",
+            "My guess: a cozy, slightly chaotic version of the truth.",
+            "Probably the answer that sounds most like you.",
+          ],
+          salt + 3
+        ),
+      };
+    }
+
+    if (mode === "mirror") {
+      let mine = pickVariant(
+        [
+          "Starting soft — coffee, no rush, and a plan we both like.",
+          "Something simple that still feels special because it's us.",
+          "A day with room to breathe and one good surprise.",
+        ],
+        salt
+      );
+      if (/saturday|weekend|trip|book/.test(ql)) {
+        mine = pickVariant(
+          [
+            "Slow start, then one outing that feels like a mini trip.",
+            "Somewhere new-ish nearby — food first, wandering second.",
+            "A booked-but-loose plan: tickets optional, vibes required.",
+          ],
+          salt
+        );
+      } else if (/loved|love language|habit/.test(ql)) {
+        mine = pickVariant(
+          [
+            "When you check in without me asking.",
+            "Small consistent care beats grand gestures.",
+            "Being chosen in the ordinary moments.",
+          ],
+          salt
+        );
+      } else if (/hard|fear|worry/.test(ql)) {
+        mine = pickVariant(
+          [
+            "Keeping softness when we're both tired.",
+            "Saying the hard thing kindly, not perfectly.",
+            "Protecting us from noise that isn't ours.",
+          ],
+          salt
+        );
+      } else if (/proud/.test(ql)) {
+        mine = pickVariant(
+          [
+            "How we repair after rough edges.",
+            "Choosing each other on ordinary Tuesdays.",
+            "Growing without losing the playfulness.",
+          ],
+          salt
+        );
+      }
+      return {
+        answer: mine,
+        extra: pickVariant(
+          [
+            "I think you'll answer almost the same — with your twist.",
+            "My guess for you: softer words, same heart.",
+            "You'll probably name the version that feels safest.",
+          ],
+          salt + 5
+        ),
+      };
+    }
+
+    if (mode === "log") {
+      if (/score|running|tally|result|won|winner|dealt/.test(ql)) {
+        return {
+          answer: pickVariant(
+            ["You 1 — Me 0 (for now)", "Tied 1–1", "Me by a tiny margin", "Close — rematch incoming"],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      if (/funny|banter|moment/.test(ql)) {
+        return {
+          answer: pickVariant(
+            [
+              "We both got dramatic about a tiny mistake.",
+              "Unexpected laugh mid-turn — that counted as the win.",
+              "Trash talk stayed cute. Barely.",
+            ],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      if (/category|puzzle|tonight|prompt/.test(ql)) {
+        return {
+          answer: pickVariant(
+            ["Tonight's pick: keep it light and competitive.", "Same challenge, no spoilers until both done.", "Cozy category — high stakes teasing."],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      return {
+        answer: pickVariant(
+          [
+            "Logged — good round, better company.",
+            "Done for this beat. Soft win either way.",
+            "Noted. Ready for the next step together.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    // text + ToD-style prompts
+    if (/^dare:|^dare\b|dare:/.test(ql) || round === "dare") {
+      return {
+        answer: pickVariant(
+          [
+            "Done ✓ — it felt silly in the best way.",
+            "Completed — and yes, I laughed.",
+            "Did it. Consent checked, vibes intact.",
+            "Finished — your turn to match the energy.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/truth:|^truth\b/.test(ql) || round === "truth") {
+      return {
+        answer: pickVariant(
+          [
+            "Honest answer: I'm softer about this than I pretend.",
+            "The true version is quieter — and more you-shaped.",
+            "I'll say the real thing: it matters more than I admit out loud.",
+            "Truth: I want us to keep choosing the kind option.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    // Alphabet single-letter prompts
+    if (/^[A-Z]$/.test(q.trim())) {
+      const letter = q.trim().toUpperCase();
+      const alphaDefaults = {
+        A: "Adventure (even a tiny one)",
+        B: "Breakfast in bed energy",
+        C: "Coffee + conversation",
+        D: "Dancing in the kitchen",
+        E: "Early walks together",
+        F: "Favorite shared snack",
+        G: "Goodnight voice notes",
+        H: "Holding hands without a reason",
+        I: "Inside jokes only we get",
+        J: "Joy that doesn't need an audience",
+        K: "Kiss on the forehead",
+        L: "Late-night talks",
+        M: "Movie night under one blanket",
+        N: "New place, same us",
+        O: "One more song before bed",
+        P: "Picnic plans (even indoors)",
+        Q: "Quiet Sunday mornings",
+        R: "Rainy-day rewatches",
+        S: "Surprise little kindnesses",
+        T: "Taking the long way home",
+        U: "Us, unhurried",
+        V: "Voice you use only with me",
+        W: "Weekend with no agenda",
+        X: "XOXO in a silly text",
+        Y: "Yes to one spontaneous plan",
+        Z: "Zoning out together, happily",
+      };
+      return { answer: alphaDefaults[letter] || letter + " — something that's ours", extra: "" };
+    }
+
+    if (/category for tonight/.test(ql)) {
+      return {
+        answer: pickVariant(
+          [
+            "Places we've loved",
+            "Foods that feel like us",
+            "Tiny nicknames & soft words",
+            "Shared wins from this year",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/memory|moment \d|shared memory|timeline/.test(ql) || id === "timeline") {
+      if (/order|disagree/.test(ql)) {
+        return {
+          answer: pickVariant(
+            [
+              "I think the order is close — we'll argue kindly about one.",
+              "Moments 3 and 5 might be swapped in my head.",
+              "We remember the feeling the same; the sequence might differ.",
+            ],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      return {
+        answer: pickVariant(
+          [
+            "That night we laughed until it got quiet again.",
+            "The first time a normal day felt like a favorite.",
+            "A small trip / walk that still lives rent-free.",
+            "When we chose each other without making a speech about it.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/statement|lie|truth or lie|partner's guess|reveal/.test(ql) || id === "twolies") {
+      if (/guess/.test(ql)) {
+        return { answer: pickVariant(["2", "1", "3"], salt), extra: "" };
+      }
+      if (/reveal/.test(ql)) {
+        return {
+          answer: pickVariant(
+            [
+              "The lie was the flashiest one — the truths are quieter.",
+              "Lie revealed; the true stories are better than the fake.",
+            ],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      return {
+        answer: pickVariant(
+          [
+            "I once accidentally became the main character of a stranger's story.",
+            "I have a tiny superstition I still half-believe.",
+            "There's a skill I claim — and one I quietly fake.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/song|music|soundtrack|playlist/.test(ql) || id === "songswap") {
+      return {
+        answer: pickVariant(
+          [
+            "A soft song that sounds like us on a good day.",
+            "Something warm I'd put on while cooking with you.",
+            "A track that makes ordinary moments feel cinematic.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/photo|scavenger|prompt you|sent/.test(ql) || id === "scavenger") {
+      return {
+        answer: pickVariant(
+          [
+            "Found something that made me think of you instantly.",
+            "Sent a little proof that I was paying attention today.",
+            "A small visual 'thinking of us' — not perfect, just true.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/wish|dream|future|hope|looking forward/.test(ql)) {
+      return {
+        answer: pickVariant(
+          [
+            "More unhurried time together — and one brave plan.",
+            "A future that still leaves room for play.",
+            "Us, steadier and softer, with adventures in between.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/fear|worry|hard|need|unsure|regret/.test(ql)) {
+      return {
+        answer: pickVariant(
+          [
+            "I get quiet when I'm unsure — I'd love gentleness then.",
+            "I worry about rushing past the good ordinary days.",
+            "What I need most: patience, and knowing we're on the same team.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/love|appreciate|proud|safe|favorite|joy|smile/.test(ql)) {
+      return {
+        answer: pickVariant(
+          [
+            "The way you make ordinary moments feel chosen.",
+            "I feel safest when we're honest and kind at the same time.",
+            "A small joy: being known without having to perform.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/if |what if|would you|how would/.test(ql) || id === "whatif") {
+      return {
+        answer: pickVariant(
+          [
+            "I'd pick the option that keeps us curious and kind.",
+            "Honestly? Something playful first — practical second.",
+            "We'd figure it out together, probably laughing halfway through.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    // Warm general defaults for remaining text games
+    return {
+      answer: pickVariant(
+        [
+          "Keeping it honest: this one matters more than it looks.",
+          "My soft answer — take it as a starting point.",
+          "Something true and simple: I want more of us like this.",
+          "I'd say the kind version out loud first.",
+          "Real talk: closeness > looking impressive.",
+        ],
+        salt
+      ),
+      extra: "",
+    };
+  }
+
+  function applyDefaultAnswers(mode) {
+    const answer = document.getElementById("cg-answer");
+    const extra = document.getElementById("cg-extra");
+    if (!answer) return;
+    const defs = defaultAnswersFor(mode, activeGame, cgPrompts[cgIndex]);
+    if (!answer.classList.contains("admin-hidden")) {
+      answer.value = defs.answer || "";
+      answer.dataset.prefill = "1";
+    } else {
+      answer.value = "";
+      delete answer.dataset.prefill;
+    }
+    if (extra && !document.getElementById("cg-extra-wrap").classList.contains("admin-hidden")) {
+      extra.value = defs.extra || "";
+      extra.dataset.prefill = "1";
+    } else if (extra) {
+      extra.value = "";
+      delete extra.dataset.prefill;
+    }
+  }
+
   function cgShowPlay() {
     document.getElementById("cg-play").classList.remove("admin-hidden");
     document.getElementById("cg-done").classList.add("admin-hidden");
@@ -733,6 +1285,8 @@
             : "Your answer…";
     }
 
+    applyDefaultAnswers(mode);
+
     choice.querySelectorAll("[data-pick]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         const pick = btn.getAttribute("data-pick");
@@ -797,7 +1351,14 @@
     document.getElementById("cg-tip").textContent = activeGame.tip || "";
     setupModeUI(activeGame.mode);
     const ans = document.getElementById("cg-answer");
-    if (!ans.classList.contains("admin-hidden")) ans.focus();
+    if (!ans.classList.contains("admin-hidden")) {
+      ans.focus();
+      if (ans.dataset.prefill === "1" && ans.value) {
+        try {
+          ans.select();
+        } catch (e) {}
+      }
+    }
   }
 
   function startCoupleGame(game) {
