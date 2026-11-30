@@ -1,0 +1,10 @@
+# Cloudflare Workers static host (same pattern as ishu-website-real-estate / doorlytics)
+name = "hands-on-with-ui-different-element"
+compatibility_date = "2026-11-30"
+workers_dev = true
+
+# Single-file site — no npm build step
+[assets]
+directory = "."
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"
