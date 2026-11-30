@@ -122,6 +122,11 @@
         "<span class='g-kicker'>Link</span>" +
         "<span class='g-title'>The Knot Truth or Dare</span>" +
         "<span class='g-desc'>Couples ToD ideas & moods.</span>" +
+        "<span class='g-actions'><span>Open ↗</span></span></button>" +
+        "<button type='button' class='admin-game-card' data-href='https://www.alcovo.co.uk/blog/30-intimate-games-for-couples-to-play'>" +
+        "<span class='g-kicker'>Link</span>" +
+        "<span class='g-title'>al Covo intimate games</span>" +
+        "<span class='g-desc'>30 intimate game ideas list.</span>" +
         "<span class='g-actions'><span>Open ↗</span></span></button>"
     );
 
