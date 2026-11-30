@@ -8,9 +8,7 @@ Interactive date-ask UI — runaway **No** button (NoDodger-style), Dec 6–11 d
 
 ## Admin
 
-[https://hands-on-with-ui-different-element.aman-officialwork.workers.dev/admin](https://hands-on-with-ui-different-element.aman-officialwork.workers.dev/admin)
-
-Sign in with the Worker secret `ADMIN_PIN` (set via `npx wrangler secret put ADMIN_PIN`).
+Small **lock icon** at the bottom-right of the live site. Tap it → enter `ADMIN_PIN` → view all responses (date, place, No escape count, time).
 
 Logged fields: date picked, place (Home/Out), how many times No escaped, timestamp, country, user agent.
 
