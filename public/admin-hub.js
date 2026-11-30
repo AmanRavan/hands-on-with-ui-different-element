@@ -18,6 +18,7 @@
   const adminStats = document.getElementById("admin-stats");
   const viewHome = document.getElementById("admin-view-home");
   const viewResponses = document.getElementById("admin-view-responses");
+  const viewDates = document.getElementById("admin-view-dates");
   const viewGame = document.getElementById("admin-view-game");
   const viewGameResp = document.getElementById("admin-view-game-resp");
 
@@ -49,10 +50,12 @@
   function showAdminView(name) {
     viewHome.classList.toggle("admin-hidden", name !== "home");
     viewResponses.classList.toggle("admin-hidden", name !== "responses");
+    if (viewDates) viewDates.classList.toggle("admin-hidden", name !== "dates");
     viewGame.classList.toggle("admin-hidden", name !== "game");
     viewGameResp.classList.toggle("admin-hidden", name !== "game-resp");
     if (name === "home") adminTitle.textContent = "Dashboard";
     if (name === "responses") adminTitle.textContent = "Date responses";
+    if (name === "dates") adminTitle.textContent = "Unlock dates";
     if (name === "game" && activeGame) adminTitle.textContent = activeGame.title;
     if (name === "game-resp" && activeGame) {
       adminTitle.textContent = activeGame.title + " · responses";
@@ -133,6 +136,11 @@
 
     sections.push(
       '<p class="admin-game-section">Tools</p>' +
+        "<button type='button' class='admin-game-card' data-tool='dates'>" +
+        "<span class='g-kicker'>Tool</span>" +
+        "<span class='g-title'>Unlock dates</span>" +
+        "<span class='g-desc'>Open any Dec day early with admin PIN login.</span>" +
+        "<span class='g-actions'><span>Manage</span></span></button>" +
         "<button type='button' class='admin-game-card' data-tool='responses'>" +
         "<span class='g-kicker'>Tool</span>" +
         "<span class='g-title'>Date responses</span>" +
@@ -181,6 +189,11 @@
         if (btn.getAttribute("data-tool") === "responses") {
           showAdminView("responses");
           loadResponses();
+          return;
+        }
+        if (btn.getAttribute("data-tool") === "dates") {
+          showAdminView("dates");
+          renderDateUnlockPanel();
           return;
         }
         const id = btn.getAttribute("data-game");
@@ -678,6 +691,90 @@
   document.getElementById("cg-resp-refresh").addEventListener("click", function () {
     if (activeGame) loadGameResponses(activeGame.id);
   });
+  function renderDateUnlockPanel() {
+    const list = document.getElementById("date-unlock-list");
+    if (!list) return;
+    const api = window.DateUnlock;
+    if (!api) {
+      list.innerHTML =
+        "<p class='admin-stats'>Date unlock API not ready — refresh the page.</p>";
+      return;
+    }
+    const labels = {
+      6: "Sun 6 Dec",
+      7: "Mon 7 Dec",
+      8: "Tue 8 Dec",
+      9: "Wed 9 Dec",
+      10: "Thu 10 Dec",
+      11: "Fri 11 Dec",
+      12: "Sat 12 Dec",
+    };
+    list.innerHTML = api.days
+      .map(function (day) {
+        const forced = api.isForceUnlocked(day);
+        const open = api.isDateUnlocked(day);
+        const scheduleOpen = open && !forced;
+        const status = forced
+          ? "Admin unlocked"
+          : scheduleOpen
+            ? "Open by schedule"
+            : "Locked";
+        return (
+          "<button type='button' class='admin-game-card' data-unlock-day='" +
+          day +
+          "'>" +
+          "<span class='g-kicker'>" +
+          escapeHtml(status) +
+          "</span>" +
+          "<span class='g-title'>" +
+          escapeHtml(labels[day] || "Dec " + day) +
+          "</span>" +
+          "<span class='g-desc'>" +
+          (forced
+            ? "Tap to lock again (schedule may still apply)."
+            : open
+              ? "Already open on schedule."
+              : "Tap to force unlock with admin access.") +
+          "</span>" +
+          "<span class='g-actions'><span>" +
+          (forced ? "Lock" : open ? "Open" : "Unlock") +
+          "</span></span></button>"
+        );
+      })
+      .join("");
+
+    list.querySelectorAll("[data-unlock-day]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const day = Number(btn.getAttribute("data-unlock-day"));
+        const forced = api.isForceUnlocked(day);
+        if (forced) api.setForceUnlocked(day, false);
+        else if (!api.isDateUnlocked(day)) api.setForceUnlocked(day, true);
+        renderDateUnlockPanel();
+      });
+    });
+  }
+
+  const backDates = document.getElementById("admin-back-dates");
+  if (backDates) {
+    backDates.addEventListener("click", function () {
+      showAdminView("home");
+    });
+  }
+  const unlockAllBtn = document.getElementById("date-unlock-all");
+  if (unlockAllBtn) {
+    unlockAllBtn.addEventListener("click", function () {
+      if (window.DateUnlock) window.DateUnlock.unlockAll();
+      renderDateUnlockPanel();
+    });
+  }
+  const unlockClearBtn = document.getElementById("date-unlock-clear");
+  if (unlockClearBtn) {
+    unlockClearBtn.addEventListener("click", function () {
+      if (window.DateUnlock) window.DateUnlock.clearForce();
+      renderDateUnlockPanel();
+    });
+  }
+
   document.getElementById("admin-back-responses").addEventListener("click", function () {
     showAdminView("home");
   });

@@ -1539,6 +1539,19 @@
           <div class="admin-game-grid" id="admin-game-grid"></div>
         </div>
 
+        <!-- Force-unlock Dec dates (admin PIN session) -->
+        <div id="admin-view-dates" class="admin-hidden">
+          <button type="button" class="admin-back" id="admin-back-dates">← Dashboard</button>
+          <p class="admin-stats" style="margin-top:0;">
+            Unlock any Dec date early (same admin login). Schedule still applies unless forced open.
+          </p>
+          <div class="admin-actions" style="margin-bottom:0.75rem;">
+            <button type="button" class="admin-btn" id="date-unlock-all">Unlock all</button>
+            <button type="button" class="admin-btn ghost" id="date-unlock-clear">Clear admin unlocks</button>
+          </div>
+          <div id="date-unlock-list" class="admin-game-grid"></div>
+        </div>
+
         <!-- Date ask responses -->
         <div id="admin-view-responses" class="admin-hidden">
           <button type="button" class="admin-back" id="admin-back-responses">← Dashboard</button>
@@ -2271,9 +2284,27 @@
       const DATE_YEAR = 2026;
       const UNLOCK_LEAD_DAYS = 5; // Dec 6 unlocks on Dec 1 IST
       const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+      const FORCE_UNLOCK_KEY = "date_force_unlock_days";
 
       function pad2(n) {
         return String(n).padStart(2, "0");
+      }
+
+      function getForceUnlockedDays() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(FORCE_UNLOCK_KEY) || "[]");
+          return Array.isArray(raw)
+            ? raw.map(Number).filter(function (d) {
+                return d >= 6 && d <= 12;
+              })
+            : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function isForceUnlocked(day) {
+        return getForceUnlockedDays().indexOf(Number(day)) !== -1;
       }
 
       /** Instant when `day` Dec becomes selectable (00:00 Asia/Kolkata). */
@@ -2284,8 +2315,45 @@
       }
 
       function isDateUnlocked(day, now) {
+        if (isForceUnlocked(day)) return true;
         return (now || new Date()) >= unlockAtForDay(day);
       }
+
+      window.DateUnlock = {
+        key: FORCE_UNLOCK_KEY,
+        days: [6, 7, 8, 9, 10, 11, 12],
+        getForceUnlockedDays: getForceUnlockedDays,
+        isForceUnlocked: isForceUnlocked,
+        isDateUnlocked: isDateUnlocked,
+        unlockAtForDay: unlockAtForDay,
+        setForceUnlocked: function (day, on) {
+          const d = Number(day);
+          let list = getForceUnlockedDays().filter(function (x) {
+            return x !== d;
+          });
+          if (on) list.push(d);
+          list.sort(function (a, b) {
+            return a - b;
+          });
+          localStorage.setItem(FORCE_UNLOCK_KEY, JSON.stringify(list));
+          refreshDateUnlocks();
+          return list;
+        },
+        unlockAll: function () {
+          localStorage.setItem(
+            FORCE_UNLOCK_KEY,
+            JSON.stringify([6, 7, 8, 9, 10, 11, 12])
+          );
+          refreshDateUnlocks();
+        },
+        clearForce: function () {
+          localStorage.removeItem(FORCE_UNLOCK_KEY);
+          refreshDateUnlocks();
+        },
+        refresh: function () {
+          refreshDateUnlocks();
+        },
+      };
 
       function formatUnlockCountdown(ms) {
         if (ms <= 0) return "Unlocked";
@@ -2351,16 +2419,21 @@
         dateGrid.querySelectorAll(".date-btn").forEach(function (btn) {
           const day = Number(btn.dataset.day);
           const unlockAt = unlockAtForDay(day);
-          const open = now >= unlockAt;
+          const forced = isForceUnlocked(day);
+          const open = isDateUnlocked(day, now);
           const eta = btn.querySelector("[data-eta]");
           btn.classList.toggle("is-locked", !open);
           btn.classList.toggle("is-open", open);
           btn.disabled = !open;
           btn.setAttribute("aria-disabled", open ? "false" : "true");
           if (eta) {
-            eta.textContent = open
-              ? "Open"
-              : formatUnlockCountdown(unlockAt - now);
+            if (forced && now < unlockAt) {
+              eta.textContent = "Admin open";
+            } else if (open) {
+              eta.textContent = "Open";
+            } else {
+              eta.textContent = formatUnlockCountdown(unlockAt - now);
+            }
           }
           if (!open && btn.classList.contains("selected")) {
             btn.classList.remove("selected");
