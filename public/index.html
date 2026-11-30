@@ -584,6 +584,73 @@
       font-weight: 600;
     }
 
+    .comment-box {
+      width: 100%;
+      max-width: 28rem;
+      margin: 0.5rem auto 0;
+      display: block;
+      font-family: inherit;
+      font-size: 1rem;
+      line-height: 1.45;
+      padding: 0.95rem 1.1rem;
+      border-radius: 1rem;
+      border: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+      background: color-mix(in srgb, var(--panel) 92%, transparent);
+      color: var(--ink);
+      resize: vertical;
+      min-height: 7.5rem;
+      box-sizing: border-box;
+    }
+
+    .comment-box:focus {
+      outline: none;
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      box-shadow: 0 0 0 3px var(--ring);
+    }
+
+    .comment-box::placeholder {
+      color: var(--muted);
+      opacity: 0.85;
+    }
+
+    .comment-actions {
+      margin-top: 1.15rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      justify-content: center;
+    }
+
+    .comment-actions .btn-next {
+      opacity: 1;
+      pointer-events: auto;
+      transform: none;
+    }
+
+    .btn-comment-skip {
+      background: transparent;
+      color: var(--muted);
+      border: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+      box-shadow: none;
+    }
+
+    .btn-comment-skip:hover {
+      color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    .summary-comment {
+      margin-top: 1rem;
+      text-align: left;
+      max-width: 28rem;
+      margin-left: auto;
+      margin-right: auto;
+      font-size: 0.95rem;
+      color: var(--muted);
+      font-style: italic;
+      white-space: pre-wrap;
+    }
+
     .hearts {
       position: absolute;
       inset: 0;
@@ -1139,7 +1206,25 @@
       </div>
     </section>
 
-    <!-- Step 4: Place -->
+    <!-- Step 4: Optional note -->
+    <section class="stage panel" id="step-comment" aria-labelledby="comment-title" hidden>
+      <h1 class="brand" id="comment-title">Anything else?</h1>
+      <p class="sub">If you want something in your style — say it here. Totally optional.</p>
+      <label class="admin-hidden" for="comment-input">Your note</label>
+      <textarea
+        id="comment-input"
+        class="comment-box"
+        maxlength="800"
+        rows="5"
+        placeholder="A song, a snack, a vibe, a soft request… your style."
+      ></textarea>
+      <div class="comment-actions">
+        <button type="button" class="btn btn-next" id="comment-next">Continue</button>
+        <button type="button" class="btn btn-comment-skip" id="comment-skip">Skip</button>
+      </div>
+    </section>
+
+    <!-- Step 5: Place -->
     <section class="stage panel" id="step-place" aria-labelledby="place-title" hidden>
       <h1 class="brand" id="place-title">Where to?</h1>
       <p class="sub">Home cozy, or out somewhere nice — your call.</p>
@@ -1157,13 +1242,14 @@
       </div>
     </section>
 
-    <!-- Step 5: Confirm -->
+    <!-- Step 6: Confirm -->
     <section class="stage panel" id="step-done" aria-labelledby="done-title" hidden>
       <h1 class="brand celebrate" id="done-title">It's a date</h1>
       <div class="confirm-card">
         <p>See you on <strong id="summary-date">—</strong>.</p>
         <p>We’ll keep it <strong id="summary-place">—</strong>.</p>
         <ul class="summary-answers" id="summary-answers"></ul>
+        <p class="summary-comment admin-hidden" id="summary-comment"></p>
         <p class="sub" style="margin: 1.5rem auto 0;">I’ll take care of the rest.</p>
       </div>
     </section>
@@ -1181,7 +1267,7 @@
         { day: 12, dow: "Sat" },
       ];
 
-      const state = { date: null, place: null, answers: [], phase: "kiss" };
+      const state = { date: null, place: null, answers: [], comment: "", phase: "kiss" };
 
       const MAX_QUESTIONS = 6;
       // Shuffled rounds (Dec 12 kiss mix + Bangalore plans) stay short
@@ -1310,6 +1396,7 @@
         ask: document.getElementById("step-ask"),
         date: document.getElementById("step-date"),
         questions: document.getElementById("step-questions"),
+        comment: document.getElementById("step-comment"),
         place: document.getElementById("step-place"),
         done: document.getElementById("step-done"),
       };
@@ -1799,6 +1886,7 @@
           activeQuestions = (DAY_QUESTIONS[day] || []).slice();
         }
         state.answers = [];
+        state.comment = "";
         qIndex = 0;
       }
 
@@ -1829,14 +1917,24 @@
         lockQuestions(450);
       }
 
+      function goToComment() {
+        const input = document.getElementById("comment-input");
+        if (input) {
+          input.value = state.comment || "";
+          window.setTimeout(function () {
+            input.focus();
+          }, 80);
+        }
+        show("comment");
+      }
+
       function goAfterKissQuestions() {
         if (wantsActivities(state.date)) {
           startActivitiesForDate();
           renderQuestion();
           return;
         }
-        show("place");
-        if (placeRunaway) placeRunaway.reset();
+        goToComment();
       }
 
       function finishOrNextQuestion() {
@@ -1845,8 +1943,7 @@
             if (state.phase === "kiss") {
               goAfterKissQuestions();
             } else {
-              show("place");
-              if (placeRunaway) placeRunaway.reset();
+              goToComment();
             }
           }, 200);
           return;
@@ -1855,6 +1952,21 @@
           renderQuestion();
         }, 200);
       }
+
+      function finishComment(skip) {
+        const input = document.getElementById("comment-input");
+        const raw = skip ? "" : (input && input.value) || "";
+        state.comment = String(raw).trim().slice(0, 800);
+        show("place");
+        if (placeRunaway) placeRunaway.reset();
+      }
+
+      document.getElementById("comment-next").addEventListener("click", function () {
+        finishComment(false);
+      });
+      document.getElementById("comment-skip").addEventListener("click", function () {
+        finishComment(true);
+      });
 
       function answerQuestion(yes, e) {
         if (e) {
@@ -1953,6 +2065,15 @@
           })
           .join("");
 
+        const commentEl = document.getElementById("summary-comment");
+        if (state.comment) {
+          commentEl.textContent = "“" + state.comment + "”";
+          commentEl.classList.remove("admin-hidden");
+        } else {
+          commentEl.textContent = "";
+          commentEl.classList.add("admin-hidden");
+        }
+
         spawnHearts(18);
         show("done");
 
@@ -1965,6 +2086,7 @@
             place: state.place,
             escapes: escapes,
             answers: state.answers,
+            comment: state.comment,
           }),
         }).catch(function () { /* ignore offline */ });
       });
@@ -2094,13 +2216,17 @@
                   })
                   .join("<br>")
               : "—";
+            const note = (r.comment || "").trim();
+            const noteHtml = note
+              ? "<br><em>Note: " + escapeHtml(note) + "</em>"
+              : "";
             return (
               "<tr>" +
               "<td>" + escapeHtml(when) + "</td>" +
               "<td>" + escapeHtml(r.dateLabel || r.dateDay) + "</td>" +
               "<td>" + escapeHtml(r.place) + "</td>" +
               "<td><span class='admin-badge'>" + escapeHtml(String(tries)) + "</span></td>" +
-              "<td class='admin-meta'>" + ansHtml + "</td>" +
+              "<td class='admin-meta'>" + ansHtml + noteHtml + "</td>" +
               "<td class='admin-meta'>" + escapeHtml(meta) + "</td>" +
               "</tr>"
             );

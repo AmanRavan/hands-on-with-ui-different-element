@@ -86,18 +86,25 @@ async function handleSubmit(request, env) {
   }
 
   const answers = [];
+  const allowedAnswers = {
+    Yes: true,
+    No: true,
+    "Always yes for lifetime": true,
+  };
   if (Array.isArray(body.answers)) {
     for (const row of body.answers.slice(0, 80)) {
       const question = clip(row && row.question, 160);
-      const answer = clip(row && row.answer, 8);
+      const answer = clip(row && row.answer, 40);
       const phase = clip(row && row.phase, 20);
       if (!question) continue;
-      if (answer !== "Yes" && answer !== "No") continue;
+      if (!allowedAnswers[answer]) continue;
       const item = { question, answer };
       if (phase) item.phase = phase;
       answers.push(item);
     }
   }
+
+  const comment = clip(body.comment, 800);
 
   const id = crypto.randomUUID();
   const record = {
@@ -108,6 +115,7 @@ async function handleSubmit(request, env) {
     escapes,
     tries: escapes,
     answers,
+    comment,
     createdAt: new Date().toISOString(),
     userAgent: clip(request.headers.get("User-Agent"), 240),
     country: clip(request.cf && request.cf.country, 8),
