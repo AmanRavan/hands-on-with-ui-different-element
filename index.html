@@ -23,6 +23,14 @@
       --panel: rgba(255, 255, 255, 0.55);
       --ring: rgba(196, 92, 122, 0.35);
       --grain: rgba(42, 26, 31, 0.04);
+      --love-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath fill='%23e85d75' stroke='%23ffffff' stroke-width='1.2' d='M3 2 L3 25 L10 19 L14 29 L18 27.5 L14 17.5 L24 17.5 Z'/%3E%3Cpath fill='%23ff8fab' stroke='%23ffffff' stroke-width='0.9' d='M21 9.2c0-1.5 1.2-2.7 2.7-2.7.9 0 1.6.4 2.1 1 .5-.6 1.2-1 2.1-1 1.5 0 2.7 1.2 2.7 2.7 0 2.9-4.8 5.8-4.8 5.8S21 12.1 21 9.2z'/%3E%3C/svg%3E") 3 2, pointer;
+    }
+
+    body.love-mode,
+    body.love-mode button,
+    body.love-mode a,
+    body.love-mode * {
+      cursor: var(--love-cursor) !important;
     }
 
     [data-theme="ocean"] {
@@ -240,6 +248,7 @@
       animation: yesIdle 2.4s ease-in-out infinite;
       transform-origin: center;
       will-change: transform;
+      cursor: var(--love-cursor);
     }
 
     .btn-yes.is-near {
@@ -622,7 +631,10 @@
       let noLabelIdx = 0;
       let lastFlee = 0;
       let teaseTimer = 0;
-      const EDGE = 16;
+      let saidYes = false;
+      const EDGE = 20;
+      const KEEP_AWAY = 110; // stay at least this far from cursor
+      const FLEE_ZONE = 150; // start sliding away inside this radius
 
       function viewport() {
         const vv = window.visualViewport;
@@ -639,39 +651,48 @@
         return Math.max(a, Math.min(b, n));
       }
 
-      /** Bounds for button CENTER so the full button stays on screen */
+      /** Bounds for button CENTER — full button always on screen */
       function centerBounds(btnW, btnH) {
         const v = viewport();
         const halfW = btnW / 2;
         const halfH = btnH / 2;
-        // Leave room for palette in top-left
-        const minX = v.ox + EDGE + halfW;
-        const maxX = v.ox + v.w - EDGE - halfW;
-        const minY = v.oy + Math.max(EDGE + halfH, 96);
-        const maxY = v.oy + v.h - EDGE - halfH;
-        return { minX, maxX, minY, maxY, v };
+        return {
+          minX: v.ox + EDGE + halfW,
+          maxX: v.ox + v.w - EDGE - halfW,
+          minY: v.oy + Math.max(EDGE + halfH, 100),
+          maxY: v.oy + v.h - EDGE - halfH,
+          v: v,
+        };
       }
 
-      function placeNoCenter(cx, cy, rotate) {
-        const btnW = noBtn.offsetWidth || 96;
-        const btnH = noBtn.offsetHeight || 48;
-        const b = centerBounds(btnW, btnH);
-        cx = clamp(cx, b.minX, b.maxX);
-        cy = clamp(cy, b.minY, b.maxY);
+      function measureNo() {
+        return {
+          w: noBtn.offsetWidth || 96,
+          h: noBtn.offsetHeight || 48,
+        };
+      }
 
-        // Nudge off Yes if overlapping
+      function avoidYes(cx, cy, b) {
         const yes = yesBtn.getBoundingClientRect();
         const yesCx = yes.left + yes.width / 2;
         const yesCy = yes.top + yes.height / 2;
-        if (Math.hypot(cx - yesCx, cy - yesCy) < 100) {
-          const ang = Math.atan2(cy - yesCy, cx - yesCx) || (Math.random() * Math.PI * 2);
-          cx = clamp(yesCx + Math.cos(ang) * 120, b.minX, b.maxX);
-          cy = clamp(yesCy + Math.sin(ang) * 120, b.minY, b.maxY);
+        if (Math.hypot(cx - yesCx, cy - yesCy) < 110) {
+          const ang = Math.atan2(cy - yesCy, cx - yesCx) || Math.random() * Math.PI * 2;
+          cx = clamp(yesCx + Math.cos(ang) * 130, b.minX, b.maxX);
+          cy = clamp(yesCy + Math.sin(ang) * 130, b.minY, b.maxY);
         }
+        return {
+          cx: clamp(cx, b.minX, b.maxX),
+          cy: clamp(cy, b.minY, b.maxY),
+        };
+      }
 
-        // Final hard clamp after Yes nudge
-        cx = clamp(cx, b.minX, b.maxX);
-        cy = clamp(cy, b.minY, b.maxY);
+      function placeNoCenter(cx, cy, rotate) {
+        const size = measureNo();
+        const b = centerBounds(size.w, size.h);
+        const pos = avoidYes(cx, cy, b);
+        cx = pos.cx;
+        cy = pos.cy;
 
         noBtn.style.position = "fixed";
         noBtn.style.left = cx + "px";
@@ -685,85 +706,109 @@
         noBtn._settle = window.setTimeout(() => {
           noBtn.style.transform = "translate(-50%, -50%) rotate(0deg)";
           noBtn.classList.remove("is-fleeing");
-        }, 220);
-        return { cx, cy };
+        }, 200);
+        return { cx: cx, cy: cy };
+      }
+
+      function cycleLabel() {
+        noLabelIdx = (noLabelIdx + 1) % NO_LABELS.length;
+        noBtn.textContent = NO_LABELS[noLabelIdx];
+        void noBtn.offsetWidth;
       }
 
       function showTease(x, y) {
         const v = viewport();
-        const tx = clamp(x, v.ox + 40, v.ox + v.w - 40);
-        const ty = clamp(y, v.oy + 40, v.oy + v.h - 40);
         tease.textContent = TEASES[Math.floor(Math.random() * TEASES.length)];
-        tease.style.left = tx + "px";
-        tease.style.top = ty + "px";
+        tease.style.left = clamp(x, v.ox + 40, v.ox + v.w - 40) + "px";
+        tease.style.top = clamp(y, v.oy + 40, v.oy + v.h - 40) + "px";
         tease.classList.add("show");
         window.clearTimeout(teaseTimer);
         teaseTimer = window.setTimeout(() => tease.classList.remove("show"), 700);
       }
 
-      function moveNoAway(clientX, clientY) {
-        const now = Date.now();
-        if (now - lastFlee < 70) return;
-        lastFlee = now;
-
-        const prev = noBtn.getBoundingClientRect();
-        const oldCx = prev.left + prev.width / 2;
-        const oldCy = prev.top + prev.height / 2;
-
-        // Update label first so width is measured correctly before clamping
-        noLabelIdx = (noLabelIdx + 1) % NO_LABELS.length;
-        noBtn.textContent = NO_LABELS[noLabelIdx];
-        void noBtn.offsetWidth;
-
-        const btnW = noBtn.offsetWidth || 96;
-        const btnH = noBtn.offsetHeight || 48;
-        const b = centerBounds(btnW, btnH);
-
-        // Random direction generally away from cursor (± ~100°)
-        const away = Math.atan2(oldCy - clientY, oldCx - clientX);
-        let nx = oldCx;
-        let ny = oldCy;
-        let rot = (Math.random() - 0.5) * 24;
-
-        for (let attempt = 0; attempt < 8; attempt++) {
-          const angle = away + (Math.random() - 0.5) * (Math.PI * 1.15);
-          const jump = 90 + Math.random() * 150;
-          const candX = clamp(oldCx + Math.cos(angle) * jump, b.minX, b.maxX);
-          const candY = clamp(oldCy + Math.sin(angle) * jump, b.minY, b.maxY);
-          // Prefer a spot that actually moved and stays farther from cursor
-          const moved = Math.hypot(candX - oldCx, candY - oldCy) > 40;
-          const farther =
-            Math.hypot(candX - clientX, candY - clientY) >=
-            Math.hypot(oldCx - clientX, oldCy - clientY) - 10;
-          if (moved && farther) {
-            nx = candX;
-            ny = candY;
-            rot = (angle * 180) / Math.PI * 0.08;
-            break;
+      /** Random on-screen spot far from cursor (and Yes) */
+      function randomSafeSpot(clientX, clientY) {
+        const size = measureNo();
+        const b = centerBounds(size.w, size.h);
+        let best = null;
+        let bestScore = -1;
+        for (let i = 0; i < 24; i++) {
+          const x = b.minX + Math.random() * Math.max(1, b.maxX - b.minX);
+          const y = b.minY + Math.random() * Math.max(1, b.maxY - b.minY);
+          const fromCursor = Math.hypot(x - clientX, y - clientY);
+          if (fromCursor < KEEP_AWAY + 40) continue;
+          const pos = avoidYes(x, y, b);
+          const score = Math.hypot(pos.cx - clientX, pos.cy - clientY);
+          if (score > bestScore) {
+            bestScore = score;
+            best = pos;
           }
-          nx = candX;
-          ny = candY;
         }
-
-        // If still too close to cursor (corner trap), jump to a random on-screen point
-        if (Math.hypot(nx - clientX, ny - clientY) < 90) {
-          nx = b.minX + Math.random() * Math.max(1, b.maxX - b.minX);
-          ny = b.minY + Math.random() * Math.max(1, b.maxY - b.minY);
+        if (!best) {
+          // Opposite side of screen from cursor
+          const midX = (b.minX + b.maxX) / 2;
+          const midY = (b.minY + b.maxY) / 2;
+          best = avoidYes(
+            clientX < midX ? b.maxX - 8 : b.minX + 8,
+            clientY < midY ? b.maxY - 8 : b.minY + 8,
+            b
+          );
         }
-
-        placeNoCenter(nx, ny, rot);
-        showTease(oldCx, oldCy - 24);
+        return best;
       }
 
-      function shouldFlee(clientX, clientY) {
+      /** Slide a little away from cursor — stay on screen */
+      function keepAwayFromCursor(clientX, clientY) {
+        const now = Date.now();
+        if (now - lastFlee < 40) return;
         const rect = noBtn.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
-        return Math.hypot(clientX - cx, clientY - cy) < 120;
+        const dist = Math.hypot(clientX - cx, clientY - cy);
+        if (dist >= FLEE_ZONE) return;
+
+        lastFlee = now;
+        const size = measureNo();
+        const b = centerBounds(size.w, size.h);
+        const away = Math.atan2(cy - clientY, cx - clientX);
+        const angle = away + (Math.random() - 0.5) * 0.9;
+        const need = Math.max(KEEP_AWAY - dist + 30, 70) + Math.random() * 50;
+        let nx = cx + Math.cos(angle) * need;
+        let ny = cy + Math.sin(angle) * need;
+        nx = clamp(nx, b.minX, b.maxX);
+        ny = clamp(ny, b.minY, b.maxY);
+
+        // Corner-trapped: hop elsewhere
+        if (Math.hypot(nx - clientX, ny - clientY) < KEEP_AWAY * 0.85) {
+          const spot = randomSafeSpot(clientX, clientY);
+          nx = spot.cx;
+          ny = spot.cy;
+          cycleLabel();
+          showTease(cx, cy - 20);
+        }
+
+        placeNoCenter(nx, ny, (Math.random() - 0.5) * 16);
+      }
+
+      /** Big hop when she tries to press No */
+      function hopAway(clientX, clientY) {
+        const rect = noBtn.getBoundingClientRect();
+        const oldCx = rect.left + rect.width / 2;
+        const oldCy = rect.top + rect.height / 2;
+        cycleLabel();
+        const spot = randomSafeSpot(clientX, clientY);
+        // Briefly ignore pointer so the click can't land on the new spot
+        noBtn.style.pointerEvents = "none";
+        placeNoCenter(spot.cx, spot.cy, (Math.random() - 0.5) * 28);
+        showTease(oldCx, oldCy - 24);
+        window.setTimeout(() => {
+          noBtn.style.pointerEvents = "";
+        }, 280);
       }
 
       /* Yes: lean toward cursor when nearby */
       function playYesNear(clientX, clientY) {
+        if (saidYes) return;
         const rect = yesBtn.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
@@ -787,28 +832,33 @@
       }
 
       document.addEventListener("pointermove", (e) => {
-        if (!panels.ask.classList.contains("active")) return;
-        if (shouldFlee(e.clientX, e.clientY)) {
-          moveNoAway(e.clientX, e.clientY);
-        }
+        if (!panels.ask.classList.contains("active") || saidYes) return;
+        keepAwayFromCursor(e.clientX, e.clientY);
         playYesNear(e.clientX, e.clientY);
       });
 
+      // Catch presses before click can succeed
+      ["pointerdown", "mousedown", "touchstart", "click"].forEach((evt) => {
+        noBtn.addEventListener(
+          evt,
+          (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const x = e.clientX != null
+              ? e.clientX
+              : (e.touches && e.touches[0] ? e.touches[0].clientX : window.innerWidth / 2);
+            const y = e.clientY != null
+              ? e.clientY
+              : (e.touches && e.touches[0] ? e.touches[0].clientY : window.innerHeight / 2);
+            hopAway(x, y);
+          },
+          { passive: false, capture: true }
+        );
+      });
+
       noBtn.addEventListener("pointerenter", (e) => {
-        moveNoAway(e.clientX, e.clientY);
+        hopAway(e.clientX, e.clientY);
       });
-
-      noBtn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        moveNoAway(e.clientX || window.innerWidth / 2, e.clientY || window.innerHeight / 2);
-      });
-
-      noBtn.addEventListener("touchstart", (e) => {
-        e.preventDefault();
-        const t = e.touches[0];
-        moveNoAway(t.clientX, t.clientY);
-      }, { passive: false });
 
       window.addEventListener("resize", () => {
         if (!noBtn.style.left) return;
@@ -819,6 +869,8 @@
 
       /* ---- Yes ---- */
       yesBtn.addEventListener("click", () => {
+        saidYes = true;
+        document.body.classList.add("love-mode");
         yesBtn.classList.add("is-pressed");
         spawnHearts(12);
         window.setTimeout(() => show("date"), 280);
