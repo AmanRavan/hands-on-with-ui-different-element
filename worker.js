@@ -87,12 +87,15 @@ async function handleSubmit(request, env) {
 
   const answers = [];
   if (Array.isArray(body.answers)) {
-    for (const row of body.answers.slice(0, 40)) {
+    for (const row of body.answers.slice(0, 80)) {
       const question = clip(row && row.question, 160);
       const answer = clip(row && row.answer, 8);
+      const phase = clip(row && row.phase, 20);
       if (!question) continue;
       if (answer !== "Yes" && answer !== "No") continue;
-      answers.push({ question, answer });
+      const item = { question, answer };
+      if (phase) item.phase = phase;
+      answers.push(item);
     }
   }
 

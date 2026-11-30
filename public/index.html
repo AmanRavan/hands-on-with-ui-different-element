@@ -939,9 +939,9 @@
         { day: 12, dow: "Sat" },
       ];
 
-      const state = { date: null, place: null, answers: [] };
+      const state = { date: null, place: null, answers: [], phase: "kiss" };
 
-      /* Per-day vibe questions (real Yes/No — both count) */
+      /* Per-day vibe questions */
       const DAY_QUESTIONS = {
         6: [
           "Soft kiss?",
@@ -983,6 +983,38 @@
         ],
       };
 
+      /* Bangalore date activities — shuffled for Dec 7–12 after kissing */
+      const BANGALORE_ACTIVITIES = [
+        "Go for a walk (Cubbon / lake)?",
+        "Catch a movie?",
+        "Movie night at home?",
+        "Netflix and chill?",
+        "Long drive around Bangalore?",
+        "Café hopping?",
+        "Street food crawl?",
+        "Ice cream date?",
+        "Late night dosa run?",
+        "Mall wander?",
+        "Bowling?",
+        "Karaoke night?",
+        "Picnic in the park?",
+        "Watch the sunset together?",
+        "Rooftop hang?",
+        "Stargazing drive?",
+        "Bookshop browse?",
+        "Live music / gig?",
+        "Dessert run?",
+        "Breakfast date the next morning?",
+        "Nandi Hills early morning?",
+        "Church Street walk?",
+        "Ulsoor lake stroll?",
+        "Board games at a café?",
+        "Cook something together?",
+        "Photography walk?",
+        "Night drive with music?",
+        "Plan a surprise for each other?",
+      ];
+
       function shuffle(list) {
         const arr = list.slice();
         for (let i = arr.length - 1; i > 0; i--) {
@@ -1005,6 +1037,10 @@
           });
         });
         return shuffle(all);
+      }
+
+      function wantsActivities(day) {
+        return [7, 8, 9, 10, 11, 12].indexOf(day) !== -1;
       }
 
       const panels = {
@@ -1333,6 +1369,7 @@
       }
 
       function startQuestionsForDate(day) {
+        state.phase = "kiss";
         if (day === 12) {
           activeQuestions = jumbleAllQuestions();
         } else {
@@ -1342,20 +1379,39 @@
         qIndex = 0;
       }
 
+      function startActivitiesForDate() {
+        state.phase = "activities";
+        activeQuestions = shuffle(BANGALORE_ACTIVITIES);
+        qIndex = 0;
+      }
+
       function renderQuestion() {
         const qs = currentQuestions();
         const q = qs[qIndex];
+        const phaseLabel = state.phase === "activities" ? " · Bangalore plans" : "";
+        const mixLabel =
+          state.date === 12 && state.phase === "kiss" ? " · all mixed" : "";
         qProgress.textContent =
-          "Question " + (qIndex + 1) + " of " + qs.length + " · Dec " + state.date +
-          (state.date === 12 ? " · all mixed" : "");
-        qTitle.textContent = "Dec " + state.date;
-        // Restart text animation so the next question feels like a new screen
+          "Question " + (qIndex + 1) + " of " + qs.length +
+          " · Dec " + state.date + mixLabel + phaseLabel;
+        qTitle.textContent =
+          state.phase === "activities" ? "In Bangalore" : "Dec " + state.date;
         qText.style.animation = "none";
         void qText.offsetWidth;
         qText.style.animation = "";
         qText.textContent = q || "—";
         if (qRunaway) qRunaway.reset();
         lockQuestions(450);
+      }
+
+      function goAfterKissQuestions() {
+        if (wantsActivities(state.date)) {
+          startActivitiesForDate();
+          renderQuestion();
+          return;
+        }
+        show("place");
+        if (placeRunaway) placeRunaway.reset();
       }
 
       function answerQuestionYes(e) {
@@ -1370,12 +1426,20 @@
 
         lockQuestions(600);
 
-        state.answers.push({ question: question, answer: "Yes" });
+        state.answers.push({
+          question: question,
+          answer: "Yes",
+          phase: state.phase,
+        });
         qIndex += 1;
         if (qIndex >= qs.length) {
           window.setTimeout(function () {
-            show("place");
-            if (placeRunaway) placeRunaway.reset();
+            if (state.phase === "kiss") {
+              goAfterKissQuestions();
+            } else {
+              show("place");
+              if (placeRunaway) placeRunaway.reset();
+            }
           }, 200);
           return;
         }
@@ -1557,8 +1621,10 @@
             const ansHtml = answers.length
               ? answers
                   .map(function (a) {
+                    const tag = a.phase === "activities" ? " [plan]" : "";
                     return (
                       escapeHtml(a.question) +
+                      tag +
                       ": <strong>" +
                       escapeHtml(a.answer) +
                       "</strong>"
