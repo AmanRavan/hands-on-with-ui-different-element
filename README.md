@@ -1,6 +1,6 @@
 # hands-on-with-ui-different-element
 
-Interactive date-ask UI — runaway **No** button (NoDodger-style), Dec 6–11 date picker, Home/Out place choice, theme palettes, response logging + admin.
+Interactive date-ask UI — runaway **No** button (NoDodger-style), Dec 6–12 date picker (12 = jumble of all questions), Home/Out place choice, theme palettes, response logging + admin.
 
 ## Live
 

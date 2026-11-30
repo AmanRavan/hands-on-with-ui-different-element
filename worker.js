@@ -81,13 +81,13 @@ async function handleSubmit(request, env) {
   const escapes = Math.max(0, Math.min(999, Number(body.escapes) || 0));
   const dateLabel = clip(body.dateLabel, 80);
 
-  if (![6, 7, 8, 9, 10, 11].includes(dateDay) || !["Home", "Out"].includes(place)) {
+  if (![6, 7, 8, 9, 10, 11, 12].includes(dateDay) || !["Home", "Out"].includes(place)) {
     return json({ ok: false, error: "invalid_payload" }, 400);
   }
 
   const answers = [];
   if (Array.isArray(body.answers)) {
-    for (const row of body.answers.slice(0, 24)) {
+    for (const row of body.answers.slice(0, 40)) {
       const question = clip(row && row.question, 160);
       const answer = clip(row && row.answer, 8);
       if (!question) continue;
