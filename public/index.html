@@ -491,17 +491,18 @@
 
     .date-btn {
       font-family: inherit;
-      padding: 1rem 0.5rem;
+      position: relative;
+      padding: 1.35rem 0.5rem 1rem;
       border-radius: 1rem;
       border: 1.5px solid color-mix(in srgb, var(--ink) 12%, transparent);
       background: var(--panel);
       backdrop-filter: blur(8px);
       cursor: pointer;
       color: var(--ink);
-      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
     }
 
-    .date-btn:hover {
+    .date-btn:hover:not(:disabled) {
       transform: translateY(-3px);
       border-color: var(--accent);
     }
@@ -514,6 +515,48 @@
 
     [data-theme="midnight"] .date-btn.selected {
       color: #1a1f2e;
+    }
+
+    .date-btn:disabled,
+    .date-btn.is-locked {
+      cursor: not-allowed;
+      opacity: 0.72;
+      transform: none;
+    }
+
+    .date-btn:disabled:hover,
+    .date-btn.is-locked:hover {
+      transform: none;
+      border-color: color-mix(in srgb, var(--ink) 12%, transparent);
+    }
+
+    .date-btn .unlock-eta {
+      display: block;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.35rem;
+      min-height: 1.1em;
+      line-height: 1.2;
+    }
+
+    .date-btn.selected .unlock-eta {
+      color: inherit;
+      opacity: 0.9;
+    }
+
+    .date-btn.is-locked .unlock-eta {
+      color: var(--muted);
+    }
+
+    .date-btn.is-open .unlock-eta {
+      color: var(--yes);
+    }
+
+    [data-theme="midnight"] .date-btn.is-open .unlock-eta {
+      color: var(--accent);
     }
 
     .date-btn .dow {
@@ -1180,8 +1223,8 @@
     <!-- Step 2: Date -->
     <section class="stage panel" id="step-date" aria-labelledby="date-title" hidden>
       <h1 class="brand" id="date-title">Pick a day</h1>
-      <p class="sub">Any day from 6–12 Dec 2026 works. Choose what feels right.</p>
-      <p class="hint">December 2026</p>
+      <p class="sub">Dates unlock one by one — Dec 6 first, then each day after. Locked days show time left.</p>
+      <p class="hint" id="date-unlock-hint">December 2026</p>
       <div class="grid-dates" id="date-grid" role="group" aria-label="Available dates"></div>
       <div class="play-area date-play" id="date-play">
         <div class="yes-wrap">
@@ -1812,17 +1855,57 @@
         },
       });
 
-      /* ---- Dates ---- */
+      /* ---- Dates (unlock one-by-one on that calendar day) ---- */
       const dateGrid = document.getElementById("date-grid");
       const dateNext = document.getElementById("date-next");
+      const dateUnlockHint = document.getElementById("date-unlock-hint");
+      const DATE_YEAR = 2026;
+      const DATE_MONTH = 11; // December
+
+      function unlockAtForDay(day) {
+        return new Date(DATE_YEAR, DATE_MONTH, day, 0, 0, 0, 0);
+      }
+
+      function isDateUnlocked(day, now) {
+        return (now || new Date()) >= unlockAtForDay(day);
+      }
+
+      function formatUnlockCountdown(ms) {
+        if (ms <= 0) return "Unlocked";
+        const totalSec = Math.ceil(ms / 1000);
+        const days = Math.floor(totalSec / 86400);
+        const hours = Math.floor((totalSec % 86400) / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+        if (days >= 1) {
+          return days + "d " + hours + "h left";
+        }
+        if (hours >= 1) {
+          return hours + "h " + mins + "m left";
+        }
+        if (mins >= 1) {
+          return mins + "m " + secs + "s left";
+        }
+        return secs + "s left";
+      }
+
+      function daysUntilDec6(now) {
+        const ms = unlockAtForDay(6) - (now || new Date());
+        if (ms <= 0) return 0;
+        return Math.ceil(ms / 86400000);
+      }
 
       DATES.forEach(({ day, dow }) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "date-btn";
         btn.dataset.day = String(day);
-        btn.innerHTML = `<span class="dow">${dow}</span><span class="dom">${day}</span>`;
+        btn.innerHTML =
+          '<span class="unlock-eta" data-eta>—</span>' +
+          '<span class="dow">' + dow + "</span>" +
+          '<span class="dom">' + day + "</span>";
         btn.addEventListener("click", () => {
+          if (!isDateUnlocked(day)) return;
           state.date = day;
           dateGrid.querySelectorAll(".date-btn").forEach((b) => b.classList.remove("selected"));
           btn.classList.add("selected");
@@ -1830,6 +1913,43 @@
         });
         dateGrid.appendChild(btn);
       });
+
+      function refreshDateUnlocks() {
+        const now = new Date();
+        const until6 = daysUntilDec6(now);
+        if (until6 > 0) {
+          dateUnlockHint.textContent =
+            "December 2026 · Dec 6 unlocks in " + until6 + " day" + (until6 === 1 ? "" : "s");
+        } else {
+          dateUnlockHint.textContent = "December 2026 · unlocked days are open";
+        }
+
+        dateGrid.querySelectorAll(".date-btn").forEach(function (btn) {
+          const day = Number(btn.dataset.day);
+          const unlockAt = unlockAtForDay(day);
+          const open = now >= unlockAt;
+          const eta = btn.querySelector("[data-eta]");
+          btn.classList.toggle("is-locked", !open);
+          btn.classList.toggle("is-open", open);
+          btn.disabled = !open;
+          btn.setAttribute("aria-disabled", open ? "false" : "true");
+          if (eta) {
+            eta.textContent = open
+              ? "Open"
+              : formatUnlockCountdown(unlockAt - now);
+          }
+          if (!open && btn.classList.contains("selected")) {
+            btn.classList.remove("selected");
+            if (state.date === day) {
+              state.date = null;
+              dateNext.classList.remove("show");
+            }
+          }
+        });
+      }
+
+      refreshDateUnlocks();
+      window.setInterval(refreshDateUnlocks, 1000);
 
       const qYesBtn = document.getElementById("q-yes");
       const qAlwaysBtn = document.getElementById("q-always");
