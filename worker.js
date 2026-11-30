@@ -217,9 +217,9 @@ async function handleGameSubmit(request, env) {
 
   const answers = [];
   if (Array.isArray(body.answers)) {
-    for (const row of body.answers.slice(0, 40)) {
-      const question = clip(row && row.question, 240);
-      const answer = clip(row && row.answer, 600);
+    for (const row of body.answers.slice(0, 80)) {
+      const question = clip(row && row.question, 280);
+      const answer = clip(row && row.answer, 800);
       if (!question || !answer) continue;
       answers.push({ question, answer });
     }
@@ -252,6 +252,42 @@ async function handleGameSubmit(request, env) {
   return json({ ok: true, id });
 }
 
+async function handleGameList(request, env) {
+  if (!env.RESPONSES) {
+    return json({ ok: false, error: "storage_not_configured" }, 503);
+  }
+  if (!(await requireAdmin(request, env))) {
+    return json({ ok: false, error: "unauthorized" }, 401);
+  }
+
+  const url = new URL(request.url);
+  const filterGame = clip(url.searchParams.get("game"), 40);
+
+  let index = [];
+  try {
+    index = JSON.parse((await env.RESPONSES.get(GAME_INDEX_KEY)) || "[]");
+    if (!Array.isArray(index)) index = [];
+  } catch {
+    index = [];
+  }
+
+  const sessions = [];
+  for (const id of index.slice(0, 300)) {
+    const raw = await env.RESPONSES.get("g:" + id);
+    if (!raw) continue;
+    try {
+      const row = JSON.parse(raw);
+      if (filterGame && row.game !== filterGame) continue;
+      sessions.push(row);
+      if (sessions.length >= 100) break;
+    } catch {
+      /* skip */
+    }
+  }
+
+  return json({ ok: true, count: sessions.length, sessions });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -267,6 +303,9 @@ export default {
     }
     if (url.pathname === "/api/admin/game" && request.method === "POST") {
       return handleGameSubmit(request, env);
+    }
+    if (url.pathname === "/api/admin/game" && request.method === "GET") {
+      return handleGameList(request, env);
     }
     if (url.pathname.startsWith("/api/")) {
       return json({ ok: false, error: "not_found" }, 404);
