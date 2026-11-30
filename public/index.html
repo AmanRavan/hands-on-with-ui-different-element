@@ -827,11 +827,24 @@
           10: "Thursday, 10 December 2026",
           11: "Friday, 11 December 2026",
         };
-        document.getElementById("summary-date").textContent = labels[state.date];
+        const dateLabel = labels[state.date];
+        document.getElementById("summary-date").textContent = dateLabel;
         document.getElementById("summary-place").textContent =
           state.place === "Home" ? "at home" : "out";
         spawnHearts(18);
         show("done");
+
+        // Log response + how many times No escaped
+        fetch("/api/response", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            dateDay: state.date,
+            dateLabel: dateLabel,
+            place: state.place,
+            escapes: escapes,
+          }),
+        }).catch(function () { /* ignore offline */ });
       });
 
       function spawnHearts(n) {

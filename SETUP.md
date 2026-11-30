@@ -2,6 +2,22 @@
 
 Live: [https://hands-on-with-ui-different-element.aman-officialwork.workers.dev/](https://hands-on-with-ui-different-element.aman-officialwork.workers.dev/)
 
+Admin: [https://hands-on-with-ui-different-element.aman-officialwork.workers.dev/admin](https://hands-on-with-ui-different-element.aman-officialwork.workers.dev/admin)
+
+## Response logging
+
+When someone finishes (Yes → date → place → confirm), the site POSTs to `/api/response`.
+
+Stored in Cloudflare KV (`RESPONSES`): date, place, No escape count, time, country, user agent.
+
+### Admin PIN
+
+```bash
+npx wrangler secret put ADMIN_PIN
+```
+
+Then open `/admin` and sign in with that PIN.
+
 ## Fix auto-deploy (GitHub Actions → Worker)
 
 Cloudflare does **not** see git pushes until these GitHub secrets exist.

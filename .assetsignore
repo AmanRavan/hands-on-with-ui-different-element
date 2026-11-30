@@ -1,8 +1,12 @@
 .git
 .gitignore
-wrangler.toml
+.github
 node_modules
+wrangler.toml
+worker.js
+package.json
+package-lock.json
 README.md
 SETUP.md
-.DS_Store
 *.md
+index.html

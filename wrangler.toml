@@ -1,14 +1,21 @@
-# Cloudflare Workers static host (same pattern as ishu-website-real-estate / doorlytics)
+# Cloudflare Worker + static assets + KV (Doorlytics-style)
 name = "hands-on-with-ui-different-element"
+main = "worker.js"
 compatibility_date = "2026-11-30"
 workers_dev = true
 
-# Single-file site — no npm build step
 [assets]
-directory = "."
+directory = "./public"
+binding = "ASSETS"
 html_handling = "auto-trailing-slash"
 not_found_handling = "404-page"
+# Hit Worker first so /api/* is handled before static assets
+run_worker_first = ["/api/*"]
 
-# Used when Cloudflare Workers Builds / Git is connected in the dashboard
-[build]
-command = ""
+# KV: response log for admin dashboard
+[[kv_namespaces]]
+binding = "RESPONSES"
+id = "e760d48fbd1b47dba97fa1349c6fe1fa"
+
+# Worker secret (set with: npx wrangler secret put ADMIN_PIN)
+# ADMIN_PIN

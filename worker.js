@@ -1,0 +1,190 @@
+/**
+ * Static assets + response logging API + admin read.
+ * Bindings: ASSETS, RESPONSES (KV), ADMIN_PIN (secret)
+ */
+
+const INDEX_KEY = "index";
+const MAX_RESPONSES = 500;
+
+function json(data, status = 200, extra = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      ...extra,
+    },
+  });
+}
+
+function clip(value, n) {
+  return String(value ?? "").trim().slice(0, n);
+}
+
+async function hmacHex(secret, message) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(message)
+  );
+  return [...new Uint8Array(sig)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function makeToken(env) {
+  const exp = Date.now() + 8 * 60 * 60 * 1000;
+  const sig = await hmacHex(env.ADMIN_PIN || "unset", "sess:" + exp);
+  return exp + "." + sig;
+}
+
+async function checkToken(env, token) {
+  if (!env.ADMIN_PIN || !token || typeof token !== "string") return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const exp = Number(parts[0]);
+  if (!Number.isFinite(exp) || Date.now() > exp) return false;
+  const expected = await hmacHex(env.ADMIN_PIN, "sess:" + exp);
+  return expected === parts[1];
+}
+
+function safeEqual(a, b) {
+  const x = String(a);
+  const y = String(b);
+  if (x.length !== y.length) return false;
+  let out = 0;
+  for (let i = 0; i < x.length; i += 1) out |= x.charCodeAt(i) ^ y.charCodeAt(i);
+  return out === 0;
+}
+
+async function handleSubmit(request, env) {
+  if (!env.RESPONSES) {
+    return json({ ok: false, error: "storage_not_configured" }, 503);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: "invalid_json" }, 400);
+  }
+
+  const dateDay = Number(body.dateDay);
+  const place = clip(body.place, 20);
+  const escapes = Math.max(0, Math.min(999, Number(body.escapes) || 0));
+  const dateLabel = clip(body.dateLabel, 80);
+
+  if (![6, 7, 8, 9, 10, 11].includes(dateDay) || !["Home", "Out"].includes(place)) {
+    return json({ ok: false, error: "invalid_payload" }, 400);
+  }
+
+  const id = crypto.randomUUID();
+  const record = {
+    id,
+    dateDay,
+    dateLabel: dateLabel || String(dateDay),
+    place,
+    escapes,
+    tries: escapes,
+    createdAt: new Date().toISOString(),
+    userAgent: clip(request.headers.get("User-Agent"), 240),
+    country: clip(request.cf && request.cf.country, 8),
+  };
+
+  await env.RESPONSES.put("r:" + id, JSON.stringify(record));
+
+  let index = [];
+  try {
+    index = JSON.parse((await env.RESPONSES.get(INDEX_KEY)) || "[]");
+    if (!Array.isArray(index)) index = [];
+  } catch {
+    index = [];
+  }
+  index.unshift(id);
+  if (index.length > MAX_RESPONSES) index = index.slice(0, MAX_RESPONSES);
+  await env.RESPONSES.put(INDEX_KEY, JSON.stringify(index));
+
+  return json({ ok: true, id });
+}
+
+async function handleLogin(request, env) {
+  if (!env.ADMIN_PIN) {
+    return json({ ok: false, error: "admin_pin_not_set" }, 503);
+  }
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: "invalid_json" }, 400);
+  }
+  const pin = clip(body.pin, 128);
+  if (!pin || !safeEqual(pin, env.ADMIN_PIN)) {
+    return json({ ok: false, error: "bad_pin" }, 401);
+  }
+  const token = await makeToken(env);
+  return json({ ok: true, token });
+}
+
+async function handleList(request, env) {
+  if (!env.RESPONSES) {
+    return json({ ok: false, error: "storage_not_configured" }, 503);
+  }
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!(await checkToken(env, token))) {
+    return json({ ok: false, error: "unauthorized" }, 401);
+  }
+
+  let index = [];
+  try {
+    index = JSON.parse((await env.RESPONSES.get(INDEX_KEY)) || "[]");
+    if (!Array.isArray(index)) index = [];
+  } catch {
+    index = [];
+  }
+
+  const responses = [];
+  for (const id of index.slice(0, 200)) {
+    const raw = await env.RESPONSES.get("r:" + id);
+    if (!raw) continue;
+    try {
+      responses.push(JSON.parse(raw));
+    } catch {
+      /* skip */
+    }
+  }
+
+  return json({ ok: true, count: responses.length, responses });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/api/response" && request.method === "POST") {
+      return handleSubmit(request, env);
+    }
+    if (url.pathname === "/api/admin/login" && request.method === "POST") {
+      return handleLogin(request, env);
+    }
+    if (url.pathname === "/api/admin/responses" && request.method === "GET") {
+      return handleList(request, env);
+    }
+    if (url.pathname.startsWith("/api/")) {
+      return json({ ok: false, error: "not_found" }, 404);
+    }
+
+    // Static site
+    if (env.ASSETS) {
+      return env.ASSETS.fetch(request);
+    }
+    return new Response("Assets binding missing", { status: 500 });
+  },
+};
