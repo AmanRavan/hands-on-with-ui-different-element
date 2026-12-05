@@ -1406,14 +1406,19 @@
 
   function updateCharadesClock() {
     const clock = document.getElementById("cg-charades-clock");
+    const hand = document.getElementById("cg-charades-hand");
     if (!clock) return;
     const total = cgTimerSeconds > 0 ? cgTimerSeconds : 1;
-    const pct = Math.max(0, Math.min(100, (cgTimerRemaining / total) * 100));
+    const frac = Math.max(0, Math.min(1, cgTimerRemaining / total));
+    const deg = Math.round((1 - frac) * 360);
     let color = "#2f9e44";
     if (cgTimerRemaining <= 30) color = "#e03131";
     else if (cgTimerRemaining <= 60) color = "#f59f00";
-    clock.style.setProperty("--progress", pct + "%");
     clock.style.setProperty("--clock-color", color);
+    if (hand) {
+      hand.style.background = color;
+      hand.style.transform = "rotate(" + deg + "deg)";
+    }
   }
 
   function stopCharadesTimer() {
