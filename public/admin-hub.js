@@ -32,6 +32,7 @@
   let cgTimerHandle = null;
   let cgTimerRunning = false;
   let cgAudioCtx = null;
+  let cgSoundMuted = sessionStorage.getItem("cg_sound_muted") === "1";
   let cgIndex = 0;
   let cgAnswers = [];
   let cgPrompts = [];
@@ -1387,6 +1388,7 @@
   }
 
   function playCharadesBeep(freq, duration, volume) {
+    if (cgSoundMuted) return;
     const ctx = ensureCharadesAudio();
     if (!ctx) return;
     try {
@@ -1445,8 +1447,8 @@
       if (cgTimerRemaining > 0) {
         cgTimerRemaining -= 1;
         updateCharadesTimerDisplay();
-        if (cgTimerRemaining <= 10 && cgTimerRemaining > 0) {
-          playCharadesBeep(660, 0.08, 0.07);
+        if (cgTimerRemaining <= 30 && cgTimerRemaining > 0) {
+          playCharadesBeep(cgTimerRemaining <= 10 ? 880 : 660, 0.08, 0.07);
         }
         if (cgTimerRemaining <= 0) {
           stopCharadesTimer();
@@ -1458,6 +1460,13 @@
 
   function pauseCharadesTimer() {
     stopCharadesTimer();
+  }
+
+  function toggleCharadesMute() {
+    cgSoundMuted = !cgSoundMuted;
+    sessionStorage.setItem("cg_sound_muted", cgSoundMuted ? "1" : "0");
+    const btn = document.getElementById("cg-charades-mute");
+    if (btn) btn.textContent = cgSoundMuted ? "🔇" : "🔊";
   }
 
   function resetCharadesTimer() {
@@ -1862,6 +1871,11 @@
     if (pauseBtn) pauseBtn.addEventListener("click", pauseCharadesTimer);
     const resetBtn = document.getElementById("cg-charades-reset");
     if (resetBtn) resetBtn.addEventListener("click", resetCharadesTimer);
+    const muteBtn = document.getElementById("cg-charades-mute");
+    if (muteBtn) {
+      muteBtn.textContent = cgSoundMuted ? "🔇" : "🔊";
+      muteBtn.addEventListener("click", toggleCharadesMute);
+    }
     const hintBtn = document.getElementById("cg-charades-hint-btn");
     if (hintBtn) hintBtn.addEventListener("click", revealCharadesHint);
     const gotBtn = document.getElementById("cg-charades-got");
