@@ -1474,6 +1474,7 @@
     const extra = document.getElementById("cg-extra");
     const saveBtn = document.getElementById("cg-save");
     const charadesWrap = document.getElementById("cg-charades-wrap");
+    const charadesPoster = document.getElementById("cg-charades-poster");
     pendingChoice = "";
     choice.innerHTML = "";
     choice.classList.add("admin-hidden");
@@ -1482,6 +1483,7 @@
     answer.classList.remove("admin-hidden");
     saveBtn.classList.remove("admin-hidden");
     if (charadesWrap) charadesWrap.classList.add("admin-hidden");
+    if (charadesPoster) charadesPoster.classList.add("admin-hidden");
     answer.value = "";
     extra.value = "";
 
@@ -1552,6 +1554,7 @@
       answer.classList.add("admin-hidden");
       saveBtn.classList.add("admin-hidden");
       if (charadesWrap) charadesWrap.classList.remove("admin-hidden");
+      if (charadesPoster) charadesPoster.classList.remove("admin-hidden");
     }
 
     choice.querySelectorAll("[data-knock]").forEach(function (btn) {
@@ -1626,6 +1629,8 @@
         "Question " + (cgIndex + 1) + " of " + cgPrompts.length;
     }
     if (activeGame && activeGame.mode === "charades") {
+      const posterEl = document.getElementById("cg-charades-poster");
+      if (posterEl) posterEl.textContent = (p && p.q) ? p.q : "";
       const roundEl2 = document.getElementById("cg-round");
       if (roundEl2) {
         roundEl2.textContent = (p && p.level ? p.level.toUpperCase() : "MOVIE");
