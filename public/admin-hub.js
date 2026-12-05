@@ -26,10 +26,12 @@
 
   let activeGame = null;
   let cgCharadesLevel = sessionStorage.getItem("cg_charades_level") || "all";
+  let cgCharadesHintsRevealed = 0;
   let cgTimerSeconds = 180;
   let cgTimerRemaining = 180;
   let cgTimerHandle = null;
   let cgTimerRunning = false;
+  let cgAudioCtx = null;
   let cgIndex = 0;
   let cgAnswers = [];
   let cgPrompts = [];
@@ -1375,6 +1377,44 @@
     return list.filter(function (p) { return p.level === cgCharadesLevel; });
   }
 
+  function ensureCharadesAudio() {
+    if (cgAudioCtx) return cgAudioCtx;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) cgAudioCtx = new Ctx();
+    } catch (e) { cgAudioCtx = null; }
+    return cgAudioCtx;
+  }
+
+  function playCharadesBeep(freq, duration, volume) {
+    const ctx = ensureCharadesAudio();
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq || 880;
+      gain.gain.value = volume != null ? volume : 0.08;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + (duration || 0.12));
+    } catch (e) { /* ignore */ }
+  }
+
+  function updateCharadesTraffic() {
+    const wrap = document.getElementById("cg-charades-traffic");
+    if (!wrap) return;
+    const dots = wrap.querySelectorAll(".cg-dot");
+    let level = "green";
+    if (cgTimerRemaining <= 30) level = "red";
+    else if (cgTimerRemaining <= 60) level = "yellow";
+    dots.forEach(function (d) {
+      const l = d.getAttribute("data-level");
+      d.classList.toggle("active", l === level);
+    });
+  }
+
   function stopCharadesTimer() {
     if (cgTimerHandle) {
       clearInterval(cgTimerHandle);
@@ -1391,9 +1431,12 @@
     el.textContent = String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
     if (cgTimerRemaining <= 0) el.classList.add("timeup");
     else el.classList.remove("timeup");
+    updateCharadesTraffic();
   }
 
   function startCharadesTimer() {
+    const ctx = ensureCharadesAudio();
+    if (ctx && ctx.state === "suspended") { try { ctx.resume(); } catch (e) {} }
     stopCharadesTimer();
     if (cgTimerRemaining <= 0) cgTimerRemaining = cgTimerSeconds;
     updateCharadesTimerDisplay();
@@ -1402,8 +1445,12 @@
       if (cgTimerRemaining > 0) {
         cgTimerRemaining -= 1;
         updateCharadesTimerDisplay();
+        if (cgTimerRemaining <= 10 && cgTimerRemaining > 0) {
+          playCharadesBeep(660, 0.08, 0.07);
+        }
         if (cgTimerRemaining <= 0) {
           stopCharadesTimer();
+          playCharadesBeep(440, 0.4, 0.12);
         }
       }
     }, 1000);
@@ -1441,25 +1488,41 @@
     renderCouplePrompt();
   }
 
-  function showCharadesHint() {
+  function revealCharadesHint() {
     if (!activeGame || activeGame.mode !== "charades") return;
     const p = cgPrompts[cgIndex];
-    const hintEl = document.getElementById("cg-charades-hint");
-    const btn = document.getElementById("cg-charades-hint-btn");
-    if (hintEl) {
-      hintEl.textContent = (p && p.hint) ? p.hint : "No hint available.";
-      hintEl.classList.remove("admin-hidden");
+    const hints = (p && Array.isArray(p.hints)) ? p.hints : (p && p.hint ? [p.hint] : []);
+    if (cgCharadesHintsRevealed >= hints.length) return;
+    // deduct time
+    cgTimerRemaining = Math.max(0, cgTimerRemaining - 10);
+    updateCharadesTimerDisplay();
+    if (cgTimerRemaining <= 0) stopCharadesTimer();
+    playCharadesBeep(520, 0.15, 0.09);
+    cgCharadesHintsRevealed += 1;
+    const container = document.getElementById("cg-charades-hints");
+    if (container) {
+      const item = document.createElement("div");
+      item.className = "cg-hint-item";
+      item.innerHTML = "<strong>Hint " + cgCharadesHintsRevealed + ":</strong> " + escapeHtml(hints[cgCharadesHintsRevealed - 1]);
+      container.appendChild(item);
     }
-    if (btn) btn.classList.add("admin-hidden");
+    const btn = document.getElementById("cg-charades-hint-btn");
+    if (btn) {
+      if (cgCharadesHintsRevealed >= hints.length) {
+        btn.classList.add("admin-hidden");
+      } else {
+        btn.textContent = "Reveal hint " + (cgCharadesHintsRevealed + 1) + " (-10s)";
+      }
+    }
   }
 
   function charadesAdvance(label) {
     stopCharadesTimer();
     advanceCoupleGame(label);
-    // reset hint
-    const hintEl = document.getElementById("cg-charades-hint");
+    // reset hints
+    const container = document.getElementById("cg-charades-hints");
+    if (container) container.innerHTML = "";
     const btn = document.getElementById("cg-charades-hint-btn");
-    if (hintEl) hintEl.classList.add("admin-hidden");
     if (btn) btn.classList.remove("admin-hidden");
     // reset timer for next; actor starts manually
     window.setTimeout(function () {
@@ -1629,6 +1692,20 @@
         "Question " + (cgIndex + 1) + " of " + cgPrompts.length;
     }
     if (activeGame && activeGame.mode === "charades") {
+      cgCharadesHintsRevealed = 0;
+      const hintsContainer = document.getElementById("cg-charades-hints");
+      if (hintsContainer) hintsContainer.innerHTML = "";
+      const hintBtn = document.getElementById("cg-charades-hint-btn");
+      const p0 = cgPrompts[cgIndex];
+      const hints = (p0 && Array.isArray(p0.hints)) ? p0.hints : [];
+      if (hintBtn) {
+        if (hints.length) {
+          hintBtn.classList.remove("admin-hidden");
+          hintBtn.textContent = "Reveal hint 1 (-10s)";
+        } else {
+          hintBtn.classList.add("admin-hidden");
+        }
+      }
       const posterEl = document.getElementById("cg-charades-poster");
       if (posterEl) posterEl.textContent = (p && p.q) ? p.q : "";
       const roundEl2 = document.getElementById("cg-round");
@@ -1640,10 +1717,6 @@
       if (badge) badge.textContent = p && p.level ? p.level : "";
       const progressEl = document.getElementById("cg-progress");
       if (progressEl) progressEl.textContent = "Movie " + (cgIndex + 1) + " of " + cgPrompts.length;
-      const hintEl = document.getElementById("cg-charades-hint");
-      const hintBtn = document.getElementById("cg-charades-hint-btn");
-      if (hintEl) hintEl.classList.add("admin-hidden");
-      if (hintBtn) hintBtn.classList.remove("admin-hidden");
       resetCharadesTimer();
     }
 
@@ -1790,7 +1863,7 @@
     const resetBtn = document.getElementById("cg-charades-reset");
     if (resetBtn) resetBtn.addEventListener("click", resetCharadesTimer);
     const hintBtn = document.getElementById("cg-charades-hint-btn");
-    if (hintBtn) hintBtn.addEventListener("click", showCharadesHint);
+    if (hintBtn) hintBtn.addEventListener("click", revealCharadesHint);
     const gotBtn = document.getElementById("cg-charades-got");
     if (gotBtn) gotBtn.addEventListener("click", function () { charadesAdvance("Guessed ✅"); });
     const passBtn = document.getElementById("cg-charades-pass");
