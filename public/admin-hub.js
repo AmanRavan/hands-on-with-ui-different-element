@@ -1461,10 +1461,9 @@
     const btn = document.getElementById("cg-charades-hint-btn");
     if (hintEl) hintEl.classList.add("admin-hidden");
     if (btn) btn.classList.remove("admin-hidden");
-    // auto-start timer for next after render
+    // reset timer for next; actor starts manually
     window.setTimeout(function () {
       resetCharadesTimer();
-      startCharadesTimer();
     }, 120);
   }
 
@@ -1641,7 +1640,6 @@
       if (hintEl) hintEl.classList.add("admin-hidden");
       if (hintBtn) hintBtn.classList.remove("admin-hidden");
       resetCharadesTimer();
-      window.setTimeout(startCharadesTimer, 150);
     }
 
     const qEl = document.getElementById("cg-question");
