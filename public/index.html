@@ -1020,6 +1020,57 @@
       .admin-sheet-head h2 {
         font-size: 1.15rem;
       }
+
+      .admin-sheet {
+        overscroll-behavior: contain;
+      }
+
+      .admin-fab {
+        width: 2.75rem;
+        height: 2.75rem;
+        opacity: 0.85;
+        bottom: max(0.85rem, env(safe-area-inset-bottom));
+        right: max(0.85rem, env(safe-area-inset-right));
+      }
+
+      .admin-btn,
+      .rather-card,
+      .admin-game-card {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .admin-btn {
+        min-height: 2.9rem;
+      }
+
+      .rf-yesno .admin-btn,
+      .rather-card {
+        min-height: 3.25rem;
+        font-size: 1.05rem;
+      }
+
+      .tq-actions .admin-btn {
+        min-height: 2.9rem;
+      }
+
+      .cg-progress,
+      .tq-progress {
+        font-size: 0.9rem;
+      }
+
+      .admin-game-card .g-desc {
+        -webkit-line-clamp: 3;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .admin-game-grid {
+        grid-template-columns: 1fr;
+      }
+      .tq-actions {
+        grid-template-columns: 1fr;
+      }
     }
 
     @media (max-width: 380px) {

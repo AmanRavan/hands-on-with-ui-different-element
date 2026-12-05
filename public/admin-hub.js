@@ -485,6 +485,7 @@
   }
 
   function openAdmin() {
+    document.body.style.overflow = "hidden";
     overlay.classList.add("open");
     overlay.setAttribute("aria-hidden", "false");
     if (isFsPreferred()) setSheetFullscreen(true);
@@ -505,6 +506,7 @@
   function closeAdmin() {
     setSheetFullscreen(false);
     overlay.classList.remove("open");
+    document.body.style.overflow = "";
     overlay.setAttribute("aria-hidden", "true");
   }
 
