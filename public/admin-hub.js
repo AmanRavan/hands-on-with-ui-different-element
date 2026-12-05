@@ -1478,7 +1478,10 @@
     const heroEmoji = document.getElementById("cg-hero-emoji");
     const bar = document.getElementById("cg-bar");
     if (hero) hero.style.cssText = art.style;
-    if (heroEmoji) heroEmoji.textContent = art.emoji;
+    const qText = String(questionLabel(p) || "").trim();
+    const firstChar = qText.charAt(0);
+    const emojiForQ = /\p{Emoji}/u.test(firstChar) ? firstChar : art.emoji;
+    if (heroEmoji) heroEmoji.textContent = emojiForQ || art.emoji;
     const pct = Math.round((cgIndex / Math.max(cgPrompts.length, 1)) * 100);
     if (bar) bar.style.width = pct + "%";
 
