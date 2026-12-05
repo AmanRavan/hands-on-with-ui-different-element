@@ -111,6 +111,7 @@
     "spice-afterglow": "😌",
     "spice-signals": "📶",
     "knock-1000": "🚪",
+    "dumb-charades": "🎬",
     "first-times": "💋",
     "hot-flirtyq": "💌",
     "hot-cinema": "🎬",

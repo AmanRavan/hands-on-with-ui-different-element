@@ -25,6 +25,11 @@
   const COUPLE_GAMES = window.COUPLE_GAMES || [];
 
   let activeGame = null;
+  let cgCharadesLevel = sessionStorage.getItem("cg_charades_level") || "all";
+  let cgTimerSeconds = 180;
+  let cgTimerRemaining = 180;
+  let cgTimerHandle = null;
+  let cgTimerRunning = false;
   let cgIndex = 0;
   let cgAnswers = [];
   let cgPrompts = [];
@@ -180,7 +185,8 @@
       g.mode === "rather" ||
       g.mode === "never" ||
       g.mode === "mostlikely" ||
-      g.mode === "knock"
+      g.mode === "knock" ||
+      g.mode === "charades"
     );
   }
 
@@ -504,6 +510,7 @@
   }
 
   function closeAdmin() {
+    stopCharadesTimer();
     setSheetFullscreen(false);
     overlay.classList.remove("open");
     document.body.style.overflow = "";
@@ -739,6 +746,12 @@
       const day = Math.floor(Date.now() / 86400000);
       const i = day % game.prompts.length;
       return [game.prompts[i]];
+    }
+    if (game.mode === "charades") {
+      const list = game.prompts || [];
+      if (cgCharadesLevel === "all") return list.slice();
+      const filtered = list.filter(function (p) { return p.level === cgCharadesLevel; });
+      return (filtered.length ? filtered : list).slice();
     }
     return game.prompts.slice();
   }
@@ -1355,12 +1368,113 @@
     }
   }
 
+  function charadesFilteredPrompts() {
+    if (!activeGame || activeGame.mode !== "charades") return [];
+    const list = activeGame.prompts || [];
+    if (cgCharadesLevel === "all") return list.slice();
+    return list.filter(function (p) { return p.level === cgCharadesLevel; });
+  }
+
+  function stopCharadesTimer() {
+    if (cgTimerHandle) {
+      clearInterval(cgTimerHandle);
+      cgTimerHandle = null;
+    }
+    cgTimerRunning = false;
+  }
+
+  function updateCharadesTimerDisplay() {
+    const el = document.getElementById("cg-charades-timer");
+    if (!el) return;
+    const m = Math.floor(cgTimerRemaining / 60);
+    const sec = cgTimerRemaining % 60;
+    el.textContent = String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
+    if (cgTimerRemaining <= 0) el.classList.add("timeup");
+    else el.classList.remove("timeup");
+  }
+
+  function startCharadesTimer() {
+    stopCharadesTimer();
+    if (cgTimerRemaining <= 0) cgTimerRemaining = cgTimerSeconds;
+    updateCharadesTimerDisplay();
+    cgTimerRunning = true;
+    cgTimerHandle = setInterval(function () {
+      if (cgTimerRemaining > 0) {
+        cgTimerRemaining -= 1;
+        updateCharadesTimerDisplay();
+        if (cgTimerRemaining <= 0) {
+          stopCharadesTimer();
+        }
+      }
+    }, 1000);
+  }
+
+  function pauseCharadesTimer() {
+    stopCharadesTimer();
+  }
+
+  function resetCharadesTimer() {
+    stopCharadesTimer();
+    const input = document.getElementById("cg-charades-seconds");
+    if (input) {
+      const v = Number(input.value);
+      if (Number.isFinite(v) && v >= 10) cgTimerSeconds = Math.min(600, v);
+    }
+    cgTimerRemaining = cgTimerSeconds;
+    updateCharadesTimerDisplay();
+  }
+
+  function applyCharadesLevel(level) {
+    cgCharadesLevel = level || "all";
+    sessionStorage.setItem("cg_charades_level", cgCharadesLevel);
+    const sel = document.getElementById("cg-charades-level");
+    if (sel) sel.value = cgCharadesLevel;
+    if (!activeGame || activeGame.mode !== "charades") return;
+    const filtered = charadesFilteredPrompts();
+    cgPrompts = filtered.length ? shuffleArray(filtered.slice()) : (activeGame.prompts || []).slice();
+    cgIndex = 0;
+    cgAnswers = [];
+    cgSessionId = newSessionId();
+    if (filtered.length) {
+      persistGameSession(false);
+    }
+    renderCouplePrompt();
+  }
+
+  function showCharadesHint() {
+    if (!activeGame || activeGame.mode !== "charades") return;
+    const p = cgPrompts[cgIndex];
+    const hintEl = document.getElementById("cg-charades-hint");
+    const btn = document.getElementById("cg-charades-hint-btn");
+    if (hintEl) {
+      hintEl.textContent = (p && p.hint) ? p.hint : "No hint available.";
+      hintEl.classList.remove("admin-hidden");
+    }
+    if (btn) btn.classList.add("admin-hidden");
+  }
+
+  function charadesAdvance(label) {
+    stopCharadesTimer();
+    advanceCoupleGame(label);
+    // reset hint
+    const hintEl = document.getElementById("cg-charades-hint");
+    const btn = document.getElementById("cg-charades-hint-btn");
+    if (hintEl) hintEl.classList.add("admin-hidden");
+    if (btn) btn.classList.remove("admin-hidden");
+    // auto-start timer for next after render
+    window.setTimeout(function () {
+      resetCharadesTimer();
+      startCharadesTimer();
+    }, 120);
+  }
+
   function setupModeUI(mode) {
     const choice = document.getElementById("cg-choice-row");
     const answer = document.getElementById("cg-answer");
     const extraWrap = document.getElementById("cg-extra-wrap");
     const extra = document.getElementById("cg-extra");
     const saveBtn = document.getElementById("cg-save");
+    const charadesWrap = document.getElementById("cg-charades-wrap");
     pendingChoice = "";
     choice.innerHTML = "";
     choice.classList.add("admin-hidden");
@@ -1368,6 +1482,7 @@
     extraWrap.classList.add("admin-hidden");
     answer.classList.remove("admin-hidden");
     saveBtn.classList.remove("admin-hidden");
+    if (charadesWrap) charadesWrap.classList.add("admin-hidden");
     answer.value = "";
     extra.value = "";
 
@@ -1434,6 +1549,10 @@
           "<button type='button' class='rather-card' data-pick='🤦 Groan'>" +
           "<span class='rc-tag'>Tap</span>🤦 Groan</button>";
       }
+    } else if (mode === "charades") {
+      answer.classList.add("admin-hidden");
+      saveBtn.classList.add("admin-hidden");
+      if (charadesWrap) charadesWrap.classList.remove("admin-hidden");
     }
 
     choice.querySelectorAll("[data-knock]").forEach(function (btn) {
@@ -1507,6 +1626,24 @@
       document.getElementById("cg-progress").textContent =
         "Question " + (cgIndex + 1) + " of " + cgPrompts.length;
     }
+    if (activeGame && activeGame.mode === "charades") {
+      const roundEl2 = document.getElementById("cg-round");
+      if (roundEl2) {
+        roundEl2.textContent = (p && p.level ? p.level.toUpperCase() : "MOVIE");
+        roundEl2.classList.remove("admin-hidden");
+      }
+      const badge = document.getElementById("cg-charades-level-badge");
+      if (badge) badge.textContent = p && p.level ? p.level : "";
+      const progressEl = document.getElementById("cg-progress");
+      if (progressEl) progressEl.textContent = "Movie " + (cgIndex + 1) + " of " + cgPrompts.length;
+      const hintEl = document.getElementById("cg-charades-hint");
+      const hintBtn = document.getElementById("cg-charades-hint-btn");
+      if (hintEl) hintEl.classList.add("admin-hidden");
+      if (hintBtn) hintBtn.classList.remove("admin-hidden");
+      resetCharadesTimer();
+      window.setTimeout(startCharadesTimer, 150);
+    }
+
     const qEl = document.getElementById("cg-question");
     qEl.textContent = questionLabel(p);
     const wrap = document.getElementById("cg-q-wrap");
@@ -1622,6 +1759,42 @@
   document.getElementById("cg-skip").addEventListener("click", function () {
     advanceCoupleGame("(skipped)");
   });
+
+  (function wireCharades() {
+    const levelSel = document.getElementById("cg-charades-level");
+    if (levelSel) {
+      levelSel.value = cgCharadesLevel;
+      levelSel.addEventListener("change", function () {
+        applyCharadesLevel(levelSel.value);
+      });
+    }
+    const secInput = document.getElementById("cg-charades-seconds");
+    if (secInput) {
+      secInput.value = String(cgTimerSeconds);
+      secInput.addEventListener("change", function () {
+        const v = Number(secInput.value);
+        if (Number.isFinite(v) && v >= 10) {
+          cgTimerSeconds = Math.min(600, v);
+          cgTimerRemaining = cgTimerSeconds;
+          updateCharadesTimerDisplay();
+        }
+      });
+    }
+    const startBtn = document.getElementById("cg-charades-start");
+    if (startBtn) startBtn.addEventListener("click", startCharadesTimer);
+    const pauseBtn = document.getElementById("cg-charades-pause");
+    if (pauseBtn) pauseBtn.addEventListener("click", pauseCharadesTimer);
+    const resetBtn = document.getElementById("cg-charades-reset");
+    if (resetBtn) resetBtn.addEventListener("click", resetCharadesTimer);
+    const hintBtn = document.getElementById("cg-charades-hint-btn");
+    if (hintBtn) hintBtn.addEventListener("click", showCharadesHint);
+    const gotBtn = document.getElementById("cg-charades-got");
+    if (gotBtn) gotBtn.addEventListener("click", function () { charadesAdvance("Guessed ✅"); });
+    const passBtn = document.getElementById("cg-charades-pass");
+    if (passBtn) passBtn.addEventListener("click", function () { charadesAdvance("Passed ⏭️"); });
+    const timeupBtn = document.getElementById("cg-charades-timeup");
+    if (timeupBtn) timeupBtn.addEventListener("click", function () { charadesAdvance("Time up ⏰"); });
+  })();
   const shuffleBtn = document.getElementById("cg-shuffle");
   if (shuffleBtn) {
     shuffleBtn.addEventListener("click", function () {

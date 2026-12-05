@@ -941,6 +941,88 @@
       background: color-mix(in srgb, var(--ink) 6%, transparent);
     }
 
+    .cg-charades-row,
+    .cg-timer-row,
+    .cg-hint-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .cg-charades-row label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .cg-select {
+      font: inherit;
+      padding: 0.45rem 0.6rem;
+      border-radius: 0.6rem;
+      border: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+      background: var(--panel);
+      color: var(--ink);
+    }
+
+    .cg-level-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.25rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+      color: var(--muted);
+    }
+
+    .cg-timer-display {
+      font-family: "Fraunces", serif;
+      font-size: 2.2rem;
+      font-weight: 700;
+      min-width: 6rem;
+      text-align: center;
+      padding: 0.35rem 0.75rem;
+      border-radius: 0.8rem;
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      color: var(--ink);
+    }
+
+    .cg-timer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .cg-timer-controls input {
+      width: 5rem;
+      font: inherit;
+      padding: 0.4rem 0.5rem;
+      border-radius: 0.6rem;
+      border: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+      background: var(--panel);
+      color: var(--ink);
+    }
+
+    .cg-hint-text {
+      width: 100%;
+      margin-top: 0.35rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 0.7rem;
+      background: color-mix(in srgb, var(--ink) 6%, transparent);
+      font-size: 0.92rem;
+      line-height: 1.4;
+    }
+
+    .cg-timer-display.timeup {
+      background: color-mix(in srgb, var(--no) 18%, transparent);
+      color: var(--no);
+    }
+
     @media (max-width: 560px) {
       .admin-overlay {
         padding: 0;
@@ -1860,6 +1942,36 @@
               <textarea id="cg-extra" class="tq-answer" maxlength="600" rows="2" placeholder=""></textarea>
             </div>
             <textarea id="cg-answer" class="tq-answer" maxlength="800" placeholder="Your answer…"></textarea>
+            <div id="cg-charades-wrap" class="admin-hidden">
+              <div class="cg-charades-row">
+                <label for="cg-charades-level">Level</label>
+                <select id="cg-charades-level" class="cg-select">
+                  <option value="all">All</option>
+                  <option value="easy">Easy</option>
+                  <option value="medium">Medium</option>
+                  <option value="hard">Hard</option>
+                </select>
+                <span class="cg-level-badge" id="cg-charades-level-badge"></span>
+              </div>
+              <div class="cg-timer-row">
+                <div class="cg-timer-display" id="cg-charades-timer">03:00</div>
+                <div class="cg-timer-controls">
+                  <input type="number" id="cg-charades-seconds" min="10" max="600" value="180" />
+                  <button type="button" class="admin-btn ghost" id="cg-charades-start">Start</button>
+                  <button type="button" class="admin-btn ghost" id="cg-charades-pause">Pause</button>
+                  <button type="button" class="admin-btn ghost" id="cg-charades-reset">Reset</button>
+                </div>
+              </div>
+              <div class="cg-hint-row">
+                <button type="button" class="admin-btn ghost" id="cg-charades-hint-btn">Show hint</button>
+                <p class="cg-hint-text admin-hidden" id="cg-charades-hint"></p>
+              </div>
+              <div class="tq-actions" style="margin-top:0.6rem;">
+                <button type="button" class="admin-btn" id="cg-charades-got">Got it ✅</button>
+                <button type="button" class="admin-btn ghost" id="cg-charades-pass">Pass ⏭️</button>
+                <button type="button" class="admin-btn ghost" id="cg-charades-timeup">Time's up ⏰</button>
+              </div>
+            </div>
             <div class="tq-actions">
               <button type="button" class="admin-btn" id="cg-save">Save &amp; next</button>
               <button type="button" class="admin-btn ghost" id="cg-skip">Skip</button>
