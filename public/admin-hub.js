@@ -1404,17 +1404,16 @@
     } catch (e) { /* ignore */ }
   }
 
-  function updateCharadesTraffic() {
-    const wrap = document.getElementById("cg-charades-traffic");
-    if (!wrap) return;
-    const dots = wrap.querySelectorAll(".cg-dot");
-    let level = "green";
-    if (cgTimerRemaining <= 30) level = "red";
-    else if (cgTimerRemaining <= 60) level = "yellow";
-    dots.forEach(function (d) {
-      const l = d.getAttribute("data-level");
-      d.classList.toggle("active", l === level);
-    });
+  function updateCharadesClock() {
+    const clock = document.getElementById("cg-charades-clock");
+    if (!clock) return;
+    const total = cgTimerSeconds > 0 ? cgTimerSeconds : 1;
+    const pct = Math.max(0, Math.min(100, (cgTimerRemaining / total) * 100));
+    let color = "#2f9e44";
+    if (cgTimerRemaining <= 30) color = "#e03131";
+    else if (cgTimerRemaining <= 60) color = "#f59f00";
+    clock.style.setProperty("--progress", pct + "%");
+    clock.style.setProperty("--clock-color", color);
   }
 
   function stopCharadesTimer() {
@@ -1433,7 +1432,7 @@
     el.textContent = String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
     if (cgTimerRemaining <= 0) el.classList.add("timeup");
     else el.classList.remove("timeup");
-    updateCharadesTraffic();
+    updateCharadesClock();
   }
 
   function startCharadesTimer() {

@@ -1090,30 +1090,36 @@
       margin-right: 0.35rem;
     }
 
-    .cg-traffic {
-      display: flex;
-      gap: 0.5rem;
-      align-items: center;
-      margin-bottom: 0.6rem;
-    }
-
-    .cg-dot {
-      width: 1.1rem;
-      height: 1.1rem;
+    .cg-clock {
+      --progress: 100%;
+      --clock-color: #2f9e44;
+      position: relative;
+      width: 150px;
+      height: 150px;
+      margin: 0 auto 0.85rem;
       border-radius: 50%;
-      opacity: 0.25;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      border: 2px solid rgba(0,0,0,0.15);
+      background: conic-gradient(var(--clock-color) var(--progress), color-mix(in srgb, var(--ink) 12%, transparent) 0);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      transition: --clock-color 0.3s ease;
     }
 
-    .cg-dot.green { background: #2f9e44; }
-    .cg-dot.yellow { background: #f59f00; }
-    .cg-dot.red { background: #e03131; }
+    .cg-clock::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--bg1) 90%, #fff);
+    }
 
-    .cg-dot.active {
-      opacity: 1;
-      transform: scale(1.25);
-      box-shadow: 0 0 0 3px rgba(0,0,0,0.12);
+    .cg-clock .cg-timer-display {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      background: transparent;
+      box-shadow: none;
+      font-size: 2.6rem;
     }
 
     @media (max-width: 560px) {
@@ -1208,6 +1214,11 @@
       .cg-timer-display {
         font-size: 1.8rem;
         min-width: 5rem;
+      }
+
+      .cg-clock {
+        width: 120px;
+        height: 120px;
       }
 
       .cg-timer-controls {
@@ -2061,11 +2072,6 @@
             </div>
             <textarea id="cg-answer" class="tq-answer" maxlength="800" placeholder="Your answer…"></textarea>
             <div id="cg-charades-wrap" class="admin-hidden">
-              <div class="cg-traffic" id="cg-charades-traffic">
-                <span class="cg-dot green" data-level="green"></span>
-                <span class="cg-dot yellow" data-level="yellow"></span>
-                <span class="cg-dot red" data-level="red"></span>
-              </div>
               <div class="cg-poster" id="cg-charades-poster">
                 <img id="cg-charades-poster-img" alt="" />
                 <span class="cg-poster-title" id="cg-charades-poster-title"></span>
@@ -2082,7 +2088,9 @@
                 <span class="cg-level-badge" id="cg-charades-level-badge"></span>
               </div>
               <div class="cg-timer-row">
+                <div class="cg-clock" id="cg-charades-clock">
                 <div class="cg-timer-display" id="cg-charades-timer">03:00</div>
+              </div>
                 <div class="cg-timer-controls">
                   <input type="number" id="cg-charades-seconds" min="10" max="600" value="180" />
                   <button type="button" class="admin-btn ghost" id="cg-charades-start">Start</button>
@@ -3339,9 +3347,9 @@
 
     })();
   </script>
-  <script src="/knock-jokes.js?v=4"></script>
-  <script src="/couple-games-data.js?v=4"></script>
-  <script src="/game-visuals.js?v=4"></script>
-  <script src="/admin-hub.js?v=4"></script>
+  <script src="/knock-jokes.js?v=5"></script>
+  <script src="/couple-games-data.js?v=5"></script>
+  <script src="/game-visuals.js?v=5"></script>
+  <script src="/admin-hub.js?v=5"></script>
 </body>
 </html>
