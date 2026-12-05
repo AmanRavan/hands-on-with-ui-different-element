@@ -20,6 +20,7 @@
     "Heart & heat": "🌶️",
     "Extra spicy": "🔥",
     "Laugh together": "😂",
+    "First times": "💋",
   };
 
   const KICKER_HUE = {
@@ -40,6 +41,7 @@
     "Heart & heat": 355,
     "Extra spicy": 5,
     "Laugh together": 45,
+    "First times": 340,
   };
 
   const ID_EMOJI = {
@@ -109,6 +111,7 @@
     "spice-afterglow": "😌",
     "spice-signals": "📶",
     "knock-1000": "🚪",
+    "first-times": "💋",
     "hot-flirtyq": "💌",
     "hot-cinema": "🎬",
     "hot-quiz": "💗",
