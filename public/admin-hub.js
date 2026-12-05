@@ -1718,8 +1718,12 @@
           hintBtn.classList.add("admin-hidden");
         }
       }
-      const posterEl = document.getElementById("cg-charades-poster");
-      if (posterEl) posterEl.textContent = (p && p.q) ? p.q : "";
+      const imgEl = document.getElementById("cg-charades-poster-img");
+      if (imgEl) imgEl.src = (p && p.poster) ? p.poster : "";
+      const titleEl = document.getElementById("cg-charades-poster-title");
+      if (titleEl) titleEl.textContent = (p && p.q) ? p.q : "";
+      const snippetEl = document.getElementById("cg-charades-snippet");
+      if (snippetEl) snippetEl.textContent = (p && p.snippet) ? p.snippet : "";
       const roundEl2 = document.getElementById("cg-round");
       if (roundEl2) {
         roundEl2.textContent = (p && p.level ? p.level.toUpperCase() : "MOVIE");

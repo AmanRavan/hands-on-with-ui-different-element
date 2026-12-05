@@ -1024,26 +1024,48 @@
     }
 
     .cg-poster {
+      position: relative;
       width: 100%;
-      min-height: 7rem;
-      margin-bottom: 0.85rem;
-      padding: 1.1rem 0.9rem;
+      max-width: 260px;
+      margin: 0 auto 0.85rem;
       border-radius: 1rem;
-      background:
-        radial-gradient(circle at 20% 20%, rgba(255,255,255,0.25), transparent 55%),
-        linear-gradient(160deg, color-mix(in srgb, var(--accent) 75%, #000), color-mix(in srgb, var(--no) 65%, #000));
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      font-family: "Fraunces", serif;
-      font-size: clamp(1.35rem, 5vw, 2rem);
-      font-weight: 700;
-      line-height: 1.2;
-      letter-spacing: 0.02em;
+      overflow: hidden;
       box-shadow: 0 16px 32px rgba(0,0,0,0.22);
-      text-shadow: 0 2px 10px rgba(0,0,0,0.35);
+      background: color-mix(in srgb, var(--ink) 8%, transparent);
+    }
+
+    .cg-poster img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+    }
+
+    .cg-poster-title {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 0.6rem 0.75rem;
+      background: linear-gradient(transparent, rgba(0,0,0,0.75));
+      color: #fff;
+      font-family: "Fraunces", serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .cg-snippet {
+      width: 100%;
+      margin: 0 0 0.85rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 0.7rem;
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+      font-size: 0.9rem;
+      line-height: 1.4;
+      text-align: center;
     }
 
     .cg-hints {
@@ -2044,7 +2066,11 @@
                 <span class="cg-dot yellow" data-level="yellow"></span>
                 <span class="cg-dot red" data-level="red"></span>
               </div>
-              <div class="cg-poster" id="cg-charades-poster"></div>
+              <div class="cg-poster" id="cg-charades-poster">
+                <img id="cg-charades-poster-img" alt="" />
+                <span class="cg-poster-title" id="cg-charades-poster-title"></span>
+              </div>
+              <p class="cg-snippet" id="cg-charades-snippet"></p>
               <div class="cg-charades-row">
                 <label for="cg-charades-level">Level</label>
                 <select id="cg-charades-level" class="cg-select">
@@ -3313,9 +3339,9 @@
 
     })();
   </script>
-  <script src="/knock-jokes.js?v=3"></script>
-  <script src="/couple-games-data.js?v=3"></script>
-  <script src="/game-visuals.js?v=3"></script>
-  <script src="/admin-hub.js?v=3"></script>
+  <script src="/knock-jokes.js?v=4"></script>
+  <script src="/couple-games-data.js?v=4"></script>
+  <script src="/game-visuals.js?v=4"></script>
+  <script src="/admin-hub.js?v=4"></script>
 </body>
 </html>
