@@ -1411,9 +1411,10 @@
     const total = cgTimerSeconds > 0 ? cgTimerSeconds : 1;
     const frac = Math.max(0, Math.min(1, cgTimerRemaining / total));
     const deg = Math.round((1 - frac) * 360);
+    const half = Math.ceil(cgTimerSeconds / 2);
     let color = "#2f9e44";
     if (cgTimerRemaining <= 30) color = "#e03131";
-    else if (cgTimerRemaining <= 60) color = "#f59f00";
+    else if (cgTimerRemaining <= half) color = "#f59f00";
     clock.style.setProperty("--clock-color", color);
     if (hand) {
       hand.style.background = color;
