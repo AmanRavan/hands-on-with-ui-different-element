@@ -1508,6 +1508,9 @@
     if (cgTimerRemaining <= 0) stopCharadesTimer();
     playCharadesBeep(520, 0.15, 0.09);
     cgCharadesHintsRevealed += 1;
+    if (!cgTimerRunning) {
+      startCharadesTimer();
+    }
     const container = document.getElementById("cg-charades-hints");
     if (container) {
       const item = document.createElement("div");
