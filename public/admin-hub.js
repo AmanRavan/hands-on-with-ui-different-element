@@ -34,6 +34,10 @@
   let cgAudioCtx = null;
   let cgSoundMuted = sessionStorage.getItem("cg_sound_muted") === "1";
   let cgIndex = 0;
+  let cgSudokuGrid = [];
+  let cgSudokuSolution = [];
+  let cgSudokuGiven = [];
+  let cgSudokuSelected = -1;
   let cgAnswers = [];
   let cgPrompts = [];
   let pendingChoice = "";
@@ -1632,6 +1636,146 @@
     }, 120);
   }
 
+
+  function sudokuIdx(r, c) { return r * 9 + c; }
+
+  function sudokuValid(grid, r, c, num) {
+    for (let i = 0; i < 9; i += 1) {
+      if (grid[sudokuIdx(r, i)] === num) return false;
+      if (grid[sudokuIdx(i, c)] === num) return false;
+    }
+    const br = Math.floor(r / 3) * 3;
+    const bc = Math.floor(c / 3) * 3;
+    for (let i = 0; i < 3; i += 1) {
+      for (let j = 0; j < 3; j += 1) {
+        if (grid[sudokuIdx(br + i, bc + j)] === num) return false;
+      }
+    }
+    return true;
+  }
+
+  function sudokuSolve(grid) {
+    let idx = -1;
+    for (let i = 0; i < 81; i += 1) {
+      if (grid[i] === 0) { idx = i; break; }
+    }
+    if (idx === -1) return true;
+    const r = Math.floor(idx / 9);
+    const c = idx % 9;
+    const nums = [1,2,3,4,5,6,7,8,9].sort(function () { return Math.random() - 0.5; });
+    for (let k = 0; k < nums.length; k += 1) {
+      const n = nums[k];
+      if (sudokuValid(grid, r, c, n)) {
+        grid[idx] = n;
+        if (sudokuSolve(grid)) return true;
+        grid[idx] = 0;
+      }
+    }
+    return false;
+  }
+
+  function generateSudoku() {
+    const grid = new Array(81).fill(0);
+    // fill diagonal boxes
+    for (let b = 0; b < 3; b += 1) {
+      const nums = [1,2,3,4,5,6,7,8,9].sort(function () { return Math.random() - 0.5; });
+      let i = 0;
+      for (let r = 0; r < 3; r += 1) {
+        for (let c = 0; c < 3; c += 1) {
+          grid[sudokuIdx(b * 3 + r, b * 3 + c)] = nums[i++];
+        }
+      }
+    }
+    sudokuSolve(grid);
+    const solution = grid.slice();
+    // remove cells
+    const puzzle = grid.slice();
+    const positions = Array.from({ length: 81 }, function (_, i) { return i; }).sort(function () { return Math.random() - 0.5; });
+    const removeCount = 45;
+    for (let i = 0; i < removeCount; i += 1) {
+      puzzle[positions[i]] = 0;
+    }
+    return { puzzle: puzzle, solution: solution };
+  }
+
+  function renderSudoku() {
+    const gridEl = document.getElementById("cg-sudoku-grid");
+    if (!gridEl) return;
+    gridEl.innerHTML = "";
+    for (let i = 0; i < 81; i += 1) {
+      const cell = document.createElement("div");
+      cell.className = "sudoku-cell";
+      if (cgSudokuGrid[i] !== 0 && cgSudokuSolution[i] === cgSudokuGrid[i] && !isSudokuGiven(i)) {
+        // filled by user
+      }
+      if (cgSudokuGiven[i]) {
+        cell.classList.add("given");
+        cell.textContent = cgSudokuGrid[i];
+      } else if (cgSudokuGrid[i] !== 0) {
+        cell.textContent = cgSudokuGrid[i];
+      } else {
+        cell.textContent = "";
+      }
+      cell.setAttribute("data-idx", String(i));
+      cell.addEventListener("click", function () {
+        cgSudokuSelected = i;
+        renderSudoku();
+      });
+      if (i === cgSudokuSelected) cell.classList.add("selected");
+      gridEl.appendChild(cell);
+    }
+  }
+
+  function newSudokuPuzzle() {
+    const gen = generateSudoku();
+    cgSudokuGrid = gen.puzzle.slice();
+    cgSudokuSolution = gen.solution.slice();
+    // mark given cells by storing in a parallel array? We'll infer: given if puzzle[i] !== 0 initially.
+    cgSudokuGiven = gen.puzzle.map(function (v) { return v !== 0; });
+    cgSudokuSelected = -1;
+    renderSudoku();
+    const status = document.getElementById("cg-sudoku-status");
+    if (status) status.textContent = "New puzzle ready.";
+  }
+
+  function fillSudokuNumber(n) {
+    if (cgSudokuSelected < 0) return;
+    if (cgSudokuGiven[cgSudokuSelected]) return;
+    if (n === 0) {
+      cgSudokuGrid[cgSudokuSelected] = 0;
+    } else {
+      cgSudokuGrid[cgSudokuSelected] = n;
+    }
+    renderSudoku();
+  }
+
+  function checkSudoku() {
+    const gridEl = document.getElementById("cg-sudoku-grid");
+    if (!gridEl) return;
+    let ok = true;
+    for (let i = 0; i < 81; i += 1) {
+      const cell = gridEl.children[i];
+      if (!cell) continue;
+      cell.classList.remove("error", "correct");
+      if (cgSudokuGrid[i] === 0) { ok = false; continue; }
+      if (cgSudokuGrid[i] !== cgSudokuSolution[i]) {
+        ok = false;
+        cell.classList.add("error");
+      } else {
+        cell.classList.add("correct");
+      }
+    }
+    const status = document.getElementById("cg-sudoku-status");
+    if (status) {
+      if (ok) {
+        status.textContent = "Solved! 🎉";
+        if (activeGame) advanceCoupleGame("Solved ✅");
+      } else {
+        status.textContent = "Some cells are wrong or empty.";
+      }
+    }
+  }
+
   function setupModeUI(mode) {
     const choice = document.getElementById("cg-choice-row");
     const answer = document.getElementById("cg-answer");
@@ -1640,6 +1784,7 @@
     const saveBtn = document.getElementById("cg-save");
     const charadesWrap = document.getElementById("cg-charades-wrap");
     const charadesPoster = document.getElementById("cg-charades-poster");
+    const sudokuWrap = document.getElementById("cg-sudoku-wrap");
     pendingChoice = "";
     choice.innerHTML = "";
     choice.classList.add("admin-hidden");
@@ -1649,6 +1794,7 @@
     saveBtn.classList.remove("admin-hidden");
     if (charadesWrap) charadesWrap.classList.add("admin-hidden");
     if (charadesPoster) charadesPoster.classList.add("admin-hidden");
+    if (sudokuWrap) sudokuWrap.classList.add("admin-hidden");
     answer.value = "";
     extra.value = "";
 
@@ -1732,6 +1878,12 @@
         "<button type='button' class='admin-btn ghost' data-pick='Not interested'>Not interested 🚫</button>" +
         "<button type='button' class='admin-btn ghost' data-pick='Skip'>Skip ⏭️</button>" +
         "<button type='button' class='admin-btn rf-no' data-pick='Never'>Never 🙅‍♂️</button>";
+    } else if (mode === "sudoku") {
+      answer.classList.add("admin-hidden");
+      saveBtn.classList.add("admin-hidden");
+      choice.classList.add("admin-hidden");
+      if (sudokuWrap) sudokuWrap.classList.remove("admin-hidden");
+      newSudokuPuzzle();
     }
 
     choice.querySelectorAll("[data-knock]").forEach(function (btn) {
@@ -1956,6 +2108,22 @@
   document.getElementById("cg-skip").addEventListener("click", function () {
     advanceCoupleGame("(skipped)");
   });
+
+  (function wireSudoku() {
+    const pad = document.getElementById("cg-sudoku-pad");
+    if (pad) {
+      pad.querySelectorAll("[data-num]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const n = Number(btn.getAttribute("data-num"));
+          fillSudokuNumber(n);
+        });
+      });
+    }
+    const checkBtn = document.getElementById("cg-sudoku-check");
+    if (checkBtn) checkBtn.addEventListener("click", checkSudoku);
+    const newBtn = document.getElementById("cg-sudoku-new");
+    if (newBtn) newBtn.addEventListener("click", newSudokuPuzzle);
+  })();
 
   (function wireCharades() {
     const levelSel = document.getElementById("cg-charades-level");

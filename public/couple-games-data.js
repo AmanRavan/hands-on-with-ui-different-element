@@ -3043,6 +3043,15 @@ window.COUPLE_GAMES = window.COUPLE_GAMES.concat([
       { q: "Have you ever felt one look could undo you?" },
     ],
   },
+  {
+    id: "sudoku",
+    kicker: "Puzzle",
+    title: "Sudoku",
+    desc: "Fill the 9x9 grid so every row, column, and 3x3 box has 1-9.",
+    mode: "sudoku",
+    tip: "Tap a cell, then a number. Use Erase to clear.",
+    prompts: [{ q: "Sudoku puzzle", level: "medium" }],
+  },
 ]);
 
 /* Knock knock · 1000 (tap rhythm) */
@@ -3068,7 +3077,7 @@ window.COUPLE_GAMES = window.COUPLE_GAMES.concat([
 
 /* Tap-only catalog: drop every game that needs typing. */
 (function () {
-  const TAP = { yesno: 1, never: 1, mostlikely: 1, rather: 1, knock: 1, charades: 1, firsttime: 1 };
+  const TAP = { yesno: 1, never: 1, mostlikely: 1, rather: 1, knock: 1, charades: 1, firsttime: 1, sudoku: 1 };
   window.COUPLE_GAMES = window.COUPLE_GAMES.filter(function (g) {
     return !!TAP[g.mode];
   });

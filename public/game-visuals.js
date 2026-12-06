@@ -20,6 +20,7 @@
     "Heart & heat": "🌶️",
     "Extra spicy": "🔥",
     "Laugh together": "😂",
+    "Puzzle": "🧩",
     "First times": "💋",
   };
 
@@ -41,6 +42,7 @@
     "Heart & heat": 355,
     "Extra spicy": 5,
     "Laugh together": 45,
+    "Puzzle": 200,
     "First times": 340,
   };
 
@@ -111,6 +113,7 @@
     "spice-afterglow": "😌",
     "spice-signals": "📶",
     "knock-1000": "🚪",
+    "sudoku": "🧩",
     "firsttime": "😘",
     "dumb-charades": "🎬",
     "first-times": "💋",
