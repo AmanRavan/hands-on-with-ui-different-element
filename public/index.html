@@ -1213,6 +1213,60 @@
       font-size: 1.05rem;
     }
 
+    .sudoku-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      justify-content: space-between;
+      width: min(360px, 100%);
+      margin: 0 auto 0.75rem;
+    }
+
+    .sudoku-timer {
+      font-family: "Fraunces", serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      min-width: 4rem;
+      text-align: center;
+    }
+
+    .sudoku-cell.peer {
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+    }
+
+    .sudoku-cell.same-num {
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+
+    .sudoku-cell .cands {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      width: 100%;
+      height: 100%;
+      font-size: 0.55rem;
+      color: var(--muted);
+      padding: 2px;
+      box-sizing: border-box;
+    }
+
+    .sudoku-cell .cands span {
+      display: grid;
+      place-items: center;
+      line-height: 1;
+    }
+
+    .sudoku-count {
+      font-size: 0.6rem;
+      color: var(--muted);
+      margin-left: 0.25rem;
+    }
+
+    .sudoku-pad .admin-btn.pencil-on {
+      background: var(--accent);
+      color: #fff;
+    }
+
     @media (max-width: 560px) {
       .admin-overlay {
         padding: 0;
@@ -2203,22 +2257,35 @@
               </div>
             </div>
             <div id="cg-sudoku-wrap" class="admin-hidden">
+              <div class="sudoku-toolbar">
+                <select id="cg-sudoku-difficulty" class="cg-select">
+                  <option value="easy">Easy</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="hard">Hard</option>
+                  <option value="expert">Expert</option>
+                </select>
+                <div class="sudoku-timer" id="cg-sudoku-timer">00:00</div>
+                <button type="button" class="admin-btn ghost" id="cg-sudoku-pencil">Pencil: Off</button>
+              </div>
               <div class="sudoku-grid" id="cg-sudoku-grid"></div>
               <div class="sudoku-pad" id="cg-sudoku-pad">
-                <button type="button" class="admin-btn ghost" data-num="1">1</button>
-                <button type="button" class="admin-btn ghost" data-num="2">2</button>
-                <button type="button" class="admin-btn ghost" data-num="3">3</button>
-                <button type="button" class="admin-btn ghost" data-num="4">4</button>
-                <button type="button" class="admin-btn ghost" data-num="5">5</button>
-                <button type="button" class="admin-btn ghost" data-num="6">6</button>
-                <button type="button" class="admin-btn ghost" data-num="7">7</button>
-                <button type="button" class="admin-btn ghost" data-num="8">8</button>
-                <button type="button" class="admin-btn ghost" data-num="9">9</button>
+                <button type="button" class="admin-btn ghost" data-num="1">1<span class="sudoku-count" data-count="1"></span></button>
+                <button type="button" class="admin-btn ghost" data-num="2">2<span class="sudoku-count" data-count="2"></span></button>
+                <button type="button" class="admin-btn ghost" data-num="3">3<span class="sudoku-count" data-count="3"></span></button>
+                <button type="button" class="admin-btn ghost" data-num="4">4<span class="sudoku-count" data-count="4"></span></button>
+                <button type="button" class="admin-btn ghost" data-num="5">5<span class="sudoku-count" data-count="5"></span></button>
+                <button type="button" class="admin-btn ghost" data-num="6">6<span class="sudoku-count" data-count="6"></span></button>
+                <button type="button" class="admin-btn ghost" data-num="7">7<span class="sudoku-count" data-count="7"></span></button>
+                <button type="button" class="admin-btn ghost" data-num="8">8<span class="sudoku-count" data-count="8"></span></button>
+                <button type="button" class="admin-btn ghost" data-num="9">9<span class="sudoku-count" data-count="9"></span></button>
                 <button type="button" class="admin-btn ghost" data-num="0">Erase</button>
               </div>
               <div class="tq-actions" style="margin-top:0.6rem;">
                 <button type="button" class="admin-btn" id="cg-sudoku-check">Check</button>
-                <button type="button" class="admin-btn ghost" id="cg-sudoku-new">New puzzle</button>
+                <button type="button" class="admin-btn ghost" id="cg-sudoku-hint">Hint</button>
+                <button type="button" class="admin-btn ghost" id="cg-sudoku-undo">Undo</button>
+                <button type="button" class="admin-btn ghost" id="cg-sudoku-new">New</button>
+                <button type="button" class="admin-btn ghost" id="cg-sudoku-solve">Solve</button>
               </div>
               <p class="admin-stats" id="cg-sudoku-status" style="margin:0.5rem 0 0;"></p>
             </div>
@@ -3460,9 +3527,9 @@
 
     })();
   </script>
-  <script src="/knock-jokes.js?v=16"></script>
-  <script src="/couple-games-data.js?v=16"></script>
-  <script src="/game-visuals.js?v=16"></script>
-  <script src="/admin-hub.js?v=16"></script>
+  <script src="/knock-jokes.js?v=17"></script>
+  <script src="/couple-games-data.js?v=17"></script>
+  <script src="/game-visuals.js?v=17"></script>
+  <script src="/admin-hub.js?v=17"></script>
 </body>
 </html>

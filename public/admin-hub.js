@@ -38,6 +38,12 @@
   let cgSudokuSolution = [];
   let cgSudokuGiven = [];
   let cgSudokuSelected = -1;
+  let cgSudokuCandidates = [];
+  let cgSudokuHistory = [];
+  let cgSudokuPencil = false;
+  let cgSudokuTimer = 0;
+  let cgSudokuTimerHandle = null;
+  let cgSudokuDifficulty = "medium";
   let cgAnswers = [];
   let cgPrompts = [];
   let pendingChoice = "";
@@ -515,6 +521,1410 @@
         }
       });
     });
+  }
+
+  function isFsPreferred() {
+    return sessionStorage.getItem(FS_KEY) === "1";
+  }
+
+  function syncFsButton() {
+    const on = overlay.classList.contains("is-fs");
+    if (!adminFsBtn) return;
+    adminFsBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    adminFsBtn.textContent = on ? "Exit full" : "Full screen";
+  }
+
+  function setSheetFullscreen(on) {
+    overlay.classList.toggle("is-fs", !!on);
+    sessionStorage.setItem(FS_KEY, on ? "1" : "0");
+    syncFsButton();
+    const el = adminSheet || overlay;
+    if (on) {
+      const req =
+        el.requestFullscreen ||
+        el.webkitRequestFullscreen ||
+        el.msRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(el);
+          if (p && p.catch) p.catch(function () {});
+        } catch (e) { /* ignore */ }
+      }
+    } else if (document.fullscreenElement || document.webkitFullscreenElement) {
+      const exit =
+        document.exitFullscreen ||
+        document.webkitExitFullscreen ||
+        document.msExitFullscreen;
+      if (exit) {
+        try {
+          const p = exit.call(document);
+          if (p && p.catch) p.catch(function () {});
+        } catch (e) { /* ignore */ }
+      }
+    }
+  }
+
+  function openAdmin() {
+    document.body.style.overflow = "hidden";
+    overlay.classList.add("open");
+    overlay.setAttribute("aria-hidden", "false");
+    if (isFsPreferred()) setSheetFullscreen(true);
+    else syncFsButton();
+    if (adminToken()) {
+      showAdminDash(true);
+      showAdminView("home");
+      renderGameGrid();
+    } else {
+      showAdminDash(false);
+      adminTitle.textContent = "Admin";
+      window.setTimeout(function () {
+        document.getElementById("admin-pin").focus();
+      }, 50);
+    }
+  }
+
+  function closeAdmin() {
+    stopCharadesTimer();
+    setSheetFullscreen(false);
+    overlay.classList.remove("open");
+    document.body.style.overflow = "";
+    overlay.setAttribute("aria-hidden", "true");
+  }
+
+  async function adminSignIn() {
+    adminErr.textContent = "";
+    const pin = document.getElementById("admin-pin").value;
+    const res = await fetch("/api/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin }),
+    });
+    const data = await res.json().catch(function () {
+      return {};
+    });
+    if (!res.ok || !data.ok) {
+      adminErr.textContent = "Wrong PIN.";
+      return;
+    }
+    sessionStorage.setItem(TOKEN_KEY, data.token);
+    document.getElementById("admin-pin").value = "";
+    showAdminDash(true);
+    showAdminView("home");
+    renderGameGrid();
+  }
+
+  async function loadResponses() {
+    adminStats.textContent = "Loading…";
+    adminRows.innerHTML = "";
+    adminEmpty.classList.add("admin-hidden");
+    const res = await fetch("/api/admin/responses", {
+      headers: { Authorization: "Bearer " + adminToken() },
+    });
+    if (res.status === 401) {
+      sessionStorage.removeItem(TOKEN_KEY);
+      showAdminDash(false);
+      adminTitle.textContent = "Admin";
+      adminErr.textContent = "Session expired — sign in again.";
+      return;
+    }
+    const data = await res.json().catch(function () {
+      return {};
+    });
+    if (!data.ok) {
+      adminStats.textContent = "Could not load responses.";
+      return;
+    }
+    const list = data.responses || [];
+    adminStats.textContent =
+      list.length + " response" + (list.length === 1 ? "" : "s");
+    if (!list.length) {
+      adminEmpty.classList.remove("admin-hidden");
+      return;
+    }
+    adminRows.innerHTML = list
+      .map(function (r) {
+        const when = r.createdAt ? new Date(r.createdAt).toLocaleString() : "—";
+        const tries = r.escapes != null ? r.escapes : r.tries;
+        const meta = [r.country, (r.userAgent || "").slice(0, 40)]
+          .filter(Boolean)
+          .join(" · ");
+        const answers = Array.isArray(r.answers) ? r.answers : [];
+        const ansHtml = answers.length
+          ? answers
+              .map(function (a) {
+                const tag = a.phase === "activities" ? " [plan]" : "";
+                return (
+                  escapeHtml(a.question) +
+                  tag +
+                  ": <strong>" +
+                  escapeHtml(a.answer) +
+                  "</strong>"
+                );
+              })
+              .join("<br>")
+          : "—";
+        const note = (r.comment || "").trim();
+        const noteHtml = note
+          ? "<br><em>Note: " + escapeHtml(note) + "</em>"
+          : "";
+        return (
+          "<tr>" +
+          "<td>" +
+          escapeHtml(when) +
+          "</td>" +
+          "<td>" +
+          escapeHtml(r.dateLabel || r.dateDay) +
+          "</td>" +
+          "<td>" +
+          escapeHtml(r.place) +
+          "</td>" +
+          "<td><span class='admin-badge'>" +
+          escapeHtml(String(tries)) +
+          "</span></td>" +
+          "<td class='admin-meta'>" +
+          ansHtml +
+          noteHtml +
+          "</td>" +
+          "<td class='admin-meta'>" +
+          escapeHtml(meta) +
+          "</td>" +
+          "</tr>"
+        );
+      })
+      .join("");
+  }
+
+  async function refreshGameCounts() {
+    if (!adminToken()) return;
+    try {
+      const res = await fetch("/api/admin/game", {
+        headers: { Authorization: "Bearer " + adminToken() },
+      });
+      if (!res.ok) return;
+      const data = await res.json().catch(function () {
+        return {};
+      });
+      if (!data.ok) return;
+      const counts = {};
+      (data.sessions || []).forEach(function (s) {
+        if (!s || !s.game) return;
+        counts[s.game] = (counts[s.game] || 0) + 1;
+      });
+      gameSessionCounts = counts;
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  async function loadGameResponses(gameId) {
+    const stats = document.getElementById("cg-resp-stats");
+    const listEl = document.getElementById("cg-resp-list");
+    const empty = document.getElementById("cg-resp-empty");
+    const playBtn = document.getElementById("cg-resp-play");
+    cgRespFilter = gameId || "";
+    stats.textContent = "Loading…";
+    listEl.innerHTML = "";
+    empty.classList.add("admin-hidden");
+    if (playBtn) playBtn.classList.toggle("admin-hidden", !cgRespFilter);
+
+    const url = cgRespFilter
+      ? "/api/admin/game?game=" + encodeURIComponent(cgRespFilter)
+      : "/api/admin/game";
+    const res = await fetch(url, {
+      headers: { Authorization: "Bearer " + adminToken() },
+    });
+    if (res.status === 401) {
+      sessionStorage.removeItem(TOKEN_KEY);
+      showAdminDash(false);
+      adminTitle.textContent = "Admin";
+      adminErr.textContent = "Session expired — sign in again.";
+      return;
+    }
+    const data = await res.json().catch(function () {
+      return {};
+    });
+    if (!data.ok) {
+      stats.textContent = "Could not load game sessions.";
+      return;
+    }
+    const sessions = data.sessions || [];
+    if (!cgRespFilter) {
+      const counts = {};
+      sessions.forEach(function (s) {
+        if (!s || !s.game) return;
+        counts[s.game] = (counts[s.game] || 0) + 1;
+      });
+      gameSessionCounts = counts;
+    }
+    const label = activeGame
+      ? activeGame.title
+      : cgRespFilter
+        ? cgRespFilter
+        : "All games";
+    stats.textContent =
+      sessions.length +
+      " session" +
+      (sessions.length === 1 ? "" : "s") +
+      " · " +
+      label;
+    if (!sessions.length) {
+      empty.textContent = cgRespFilter
+        ? "No sessions for this game yet."
+        : "No game responses yet — play any game to start tracking.";
+      empty.classList.remove("admin-hidden");
+      return;
+    }
+    listEl.innerHTML = sessions
+      .map(function (s) {
+        const when = s.updatedAt
+          ? new Date(s.updatedAt).toLocaleString()
+          : s.createdAt
+            ? new Date(s.createdAt).toLocaleString()
+            : "—";
+        const answers = Array.isArray(s.answers) ? s.answers : [];
+        const gameMeta = findGame(s.game);
+        const title = s.title || (gameMeta && gameMeta.title) || s.game || "Game";
+        const status = s.complete ? "Complete" : "Partial";
+        const body = answers
+          .map(function (a) {
+            return (
+              "<li>" +
+              escapeHtml(a.question) +
+              "<br><strong>" +
+              escapeHtml(a.answer) +
+              "</strong></li>"
+            );
+          })
+          .join("");
+        return (
+          "<div class='tq-done' style='margin-bottom:1rem'>" +
+          "<p class='admin-stats' style='margin:0'>" +
+          escapeHtml(title) +
+          " · " +
+          escapeHtml(when) +
+          " · " +
+          answers.length +
+          " answers · " +
+          status +
+          "</p>" +
+          "<ul>" +
+          body +
+          "</ul></div>"
+        );
+      })
+      .join("");
+  }
+
+  function firstTimeNeverSet() {
+    try {
+      const raw = localStorage.getItem("cg_firsttime_never");
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  function addFirstTimeNever(q) {
+    try {
+      const set = firstTimeNeverSet();
+      set.add(q);
+      localStorage.setItem("cg_firsttime_never", JSON.stringify(Array.from(set)));
+    } catch (e) { /* ignore */ }
+  }
+
+  function promptListFor(game) {
+    if (game.daily) {
+      const day = Math.floor(Date.now() / 86400000);
+      const i = day % game.prompts.length;
+      return [game.prompts[i]];
+    }
+    if (game.mode === "charades") {
+      const list = game.prompts || [];
+      if (cgCharadesLevel === "all") return list.slice();
+      const filtered = list.filter(function (p) { return p.level === cgCharadesLevel; });
+      return (filtered.length ? filtered : list).slice();
+    }
+    if (game.mode === "firsttime") {
+      const never = firstTimeNeverSet();
+      const list = (game.prompts || []).filter(function (p) {
+        return !never.has(questionLabel(p));
+      });
+      return (list.length ? list : (game.prompts || []).slice()).slice();
+    }
+    return game.prompts.slice();
+  }
+
+  function questionLabel(p) {
+    if (activeGame && activeGame.mode === "knock") {
+      const who = (p && p.who) || "Somebody";
+      if (knockBeat <= 0) return "Knock knock 🚪";
+      if (knockBeat === 1) return who;
+      return (p && p.punch) || "…";
+    }
+    if (p && p.a && p.b) {
+      if (activeGame && activeGame.mode === "rather") return "Would you rather…";
+      return p.a + "  OR  " + p.b;
+    }
+    return (p && p.q) || "—";
+  }
+
+  function pickVariant(list, salt) {
+    if (!list || !list.length) return "";
+    const n = Math.abs((salt || 0) + (cgIndex || 0) * 7);
+    return list[n % list.length];
+  }
+
+  function defaultAnswersFor(mode, game, p) {
+    const prompt = p || {};
+    if (prompt.default || prompt.guess) {
+      return {
+        answer: String(prompt.default || ""),
+        extra: String(prompt.guess || prompt.extra || ""),
+      };
+    }
+
+    const q = String(prompt.q || "");
+    const ql = q.toLowerCase();
+    const id = (game && game.id) || "";
+    const round = String(prompt.round || "").toLowerCase();
+    const salt =
+      (id.length || 0) +
+      q.length +
+      (cgAnswers ? cgAnswers.length : 0);
+
+    if (mode === "rather") {
+      return {
+        answer: pickVariant(
+          [
+            "Because it feels more like us.",
+            "That one sounds softer and more fun long-term.",
+            "I can already picture us doing this.",
+            "Honestly? Fewer regrets with this pick.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (mode === "story") {
+      if (cgIndex === 0) {
+        return {
+          answer: pickVariant(
+            [
+              "On a quiet Thursday, we left our phones face-down and walked until the city felt new…",
+              "It started with a shared umbrella, one wrong turn, and a bakery that shouldn't have been open…",
+              "We made a tiny rule for the night: no plans, only curiosity — and then the train doors closed…",
+            ],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      if (cgIndex >= cgPrompts.length - 1) {
+        return {
+          answer: pickVariant(
+            [
+              "…and we saved the rest of the story for another night.",
+              "…to be continued — same couch, next rainy evening.",
+              "…and somehow that became our favorite almost-ending.",
+            ],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      const prev = cgAnswers[cgAnswers.length - 1];
+      const seed = prev && prev.answer ? prev.answer.slice(0, 40) : "";
+      return {
+        answer: pickVariant(
+          [
+            "And because of that, we tried something slightly braver…",
+            "Then you looked at me like you already knew the next beat…",
+            "A tiny plot twist: we both wanted the same detour…",
+            "Next, the world got quieter — just us and one good idea…",
+          ],
+          salt
+        ) + (seed ? "" : ""),
+        extra: "",
+      };
+    }
+
+    if (mode === "rose") {
+      if (/thorn/.test(ql)) {
+        return {
+          answer: pickVariant(
+            [
+              "A stretch of the day felt heavier than I expected — I'm glad I can say that here.",
+              "Something small snagged my mood; naming it already helps.",
+              "I carried a quiet worry longer than I needed to.",
+            ],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      if (/bud/.test(ql)) {
+        return {
+          answer: pickVariant(
+            [
+              "Looking forward to one unhurried hour with you this week.",
+              "A soft plan: good food, no rush, and phones away for a bit.",
+              "Something small I'm excited for — and doing it together.",
+            ],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      return {
+        answer: pickVariant(
+          [
+            "A small win that still made me smile later.",
+            "A moment that felt warm for no dramatic reason — just good.",
+            "Hearing from you / being with you lifted the day.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (mode === "knowme") {
+      let real = pickVariant(
+        [
+          "Something cozy and familiar — no overthinking.",
+          "Whatever feels like home on a tired day.",
+          "A simple favorite I return to without apology.",
+        ],
+        salt
+      );
+      if (/meal|food|snack|drink|eat|comfort/.test(ql)) {
+        real = pickVariant(
+          [
+            "Warm noodles or rice when the day was long.",
+            "Something salty + something sweet — no debate.",
+            "A comfort meal I could eat on repeat.",
+          ],
+          salt
+        );
+      } else if (/movie|show|rewatch|song|music/.test(ql)) {
+        real = pickVariant(
+          [
+            "A comfort rewatch I know by heart.",
+            "Whatever we already quote at each other.",
+            "Something soft that resets my brain.",
+          ],
+          salt
+        );
+      } else if (/fear|worry|shy|secret/.test(ql)) {
+        real = pickVariant(
+          [
+            "Being misunderstood when I'm quiet.",
+            "Missing a season of us because life got loud.",
+            "Not saying the soft thing in time.",
+          ],
+          salt
+        );
+      } else if (/gift|compliment|love/.test(ql)) {
+        real = pickVariant(
+          [
+            "A thoughtful little thing that proves you noticed.",
+            "Words that feel specific — not generic praise.",
+            "Time together without a clock watching us.",
+          ],
+          salt
+        );
+      } else if (/sunday|lazy|rain|plan|hobby/.test(ql)) {
+        real = pickVariant(
+          [
+            "Slow morning, soft playlist, nowhere urgent to be.",
+            "Errands turned into a tiny adventure together.",
+            "One hobby attempt, lots of laughing, zero pressure.",
+          ],
+          salt
+        );
+      }
+      return {
+        answer: real,
+        extra: pickVariant(
+          [
+            "I think you'll say something close to this.",
+            "My guess: a cozy, slightly chaotic version of the truth.",
+            "Probably the answer that sounds most like you.",
+          ],
+          salt + 3
+        ),
+      };
+    }
+
+    if (mode === "mirror") {
+      let mine = pickVariant(
+        [
+          "Starting soft — coffee, no rush, and a plan we both like.",
+          "Something simple that still feels special because it's us.",
+          "A day with room to breathe and one good surprise.",
+        ],
+        salt
+      );
+      if (/saturday|weekend|trip|book/.test(ql)) {
+        mine = pickVariant(
+          [
+            "Slow start, then one outing that feels like a mini trip.",
+            "Somewhere new-ish nearby — food first, wandering second.",
+            "A booked-but-loose plan: tickets optional, vibes required.",
+          ],
+          salt
+        );
+      } else if (/loved|love language|habit/.test(ql)) {
+        mine = pickVariant(
+          [
+            "When you check in without me asking.",
+            "Small consistent care beats grand gestures.",
+            "Being chosen in the ordinary moments.",
+          ],
+          salt
+        );
+      } else if (/hard|fear|worry/.test(ql)) {
+        mine = pickVariant(
+          [
+            "Keeping softness when we're both tired.",
+            "Saying the hard thing kindly, not perfectly.",
+            "Protecting us from noise that isn't ours.",
+          ],
+          salt
+        );
+      } else if (/proud/.test(ql)) {
+        mine = pickVariant(
+          [
+            "How we repair after rough edges.",
+            "Choosing each other on ordinary Tuesdays.",
+            "Growing without losing the playfulness.",
+          ],
+          salt
+        );
+      }
+      return {
+        answer: mine,
+        extra: pickVariant(
+          [
+            "I think you'll answer almost the same — with your twist.",
+            "My guess for you: softer words, same heart.",
+            "You'll probably name the version that feels safest.",
+          ],
+          salt + 5
+        ),
+      };
+    }
+
+    if (mode === "log") {
+      if (/score|running|tally|result|won|winner|dealt/.test(ql)) {
+        return {
+          answer: pickVariant(
+            ["You 1 — Me 0 (for now)", "Tied 1–1", "Me by a tiny margin", "Close — rematch incoming"],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      if (/funny|banter|moment/.test(ql)) {
+        return {
+          answer: pickVariant(
+            [
+              "We both got dramatic about a tiny mistake.",
+              "Unexpected laugh mid-turn — that counted as the win.",
+              "Trash talk stayed cute. Barely.",
+            ],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      if (/category|puzzle|tonight|prompt/.test(ql)) {
+        return {
+          answer: pickVariant(
+            ["Tonight's pick: keep it light and competitive.", "Same challenge, no spoilers until both done.", "Cozy category — high stakes teasing."],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      return {
+        answer: pickVariant(
+          [
+            "Logged — good round, better company.",
+            "Done for this beat. Soft win either way.",
+            "Noted. Ready for the next step together.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    // text + ToD-style prompts
+    if (/^dare:|^dare\b|dare:/.test(ql) || round === "dare") {
+      return {
+        answer: pickVariant(
+          [
+            "Done ✓ — it felt silly in the best way.",
+            "Completed — and yes, I laughed.",
+            "Did it. Consent checked, vibes intact.",
+            "Finished — your turn to match the energy.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/truth:|^truth\b/.test(ql) || round === "truth") {
+      return {
+        answer: pickVariant(
+          [
+            "Honest answer: I'm softer about this than I pretend.",
+            "The true version is quieter — and more you-shaped.",
+            "I'll say the real thing: it matters more than I admit out loud.",
+            "Truth: I want us to keep choosing the kind option.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    // Alphabet single-letter prompts
+    if (/^[A-Z]$/.test(q.trim())) {
+      const letter = q.trim().toUpperCase();
+      const alphaDefaults = {
+        A: "Adventure (even a tiny one)",
+        B: "Breakfast in bed energy",
+        C: "Coffee + conversation",
+        D: "Dancing in the kitchen",
+        E: "Early walks together",
+        F: "Favorite shared snack",
+        G: "Goodnight voice notes",
+        H: "Holding hands without a reason",
+        I: "Inside jokes only we get",
+        J: "Joy that doesn't need an audience",
+        K: "Kiss on the forehead",
+        L: "Late-night talks",
+        M: "Movie night under one blanket",
+        N: "New place, same us",
+        O: "One more song before bed",
+        P: "Picnic plans (even indoors)",
+        Q: "Quiet Sunday mornings",
+        R: "Rainy-day rewatches",
+        S: "Surprise little kindnesses",
+        T: "Taking the long way home",
+        U: "Us, unhurried",
+        V: "Voice you use only with me",
+        W: "Weekend with no agenda",
+        X: "XOXO in a silly text",
+        Y: "Yes to one spontaneous plan",
+        Z: "Zoning out together, happily",
+      };
+      return { answer: alphaDefaults[letter] || letter + " — something that's ours", extra: "" };
+    }
+
+    if (/category for tonight/.test(ql)) {
+      return {
+        answer: pickVariant(
+          [
+            "Places we've loved",
+            "Foods that feel like us",
+            "Tiny nicknames & soft words",
+            "Shared wins from this year",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/memory|moment \d|shared memory|timeline/.test(ql) || id === "timeline") {
+      if (/order|disagree/.test(ql)) {
+        return {
+          answer: pickVariant(
+            [
+              "I think the order is close — we'll argue kindly about one.",
+              "Moments 3 and 5 might be swapped in my head.",
+              "We remember the feeling the same; the sequence might differ.",
+            ],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      return {
+        answer: pickVariant(
+          [
+            "That night we laughed until it got quiet again.",
+            "The first time a normal day felt like a favorite.",
+            "A small trip / walk that still lives rent-free.",
+            "When we chose each other without making a speech about it.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/statement|lie|truth or lie|partner's guess|reveal/.test(ql) || id === "twolies") {
+      if (/guess/.test(ql)) {
+        return { answer: pickVariant(["2", "1", "3"], salt), extra: "" };
+      }
+      if (/reveal/.test(ql)) {
+        return {
+          answer: pickVariant(
+            [
+              "The lie was the flashiest one — the truths are quieter.",
+              "Lie revealed; the true stories are better than the fake.",
+            ],
+            salt
+          ),
+          extra: "",
+        };
+      }
+      return {
+        answer: pickVariant(
+          [
+            "I once accidentally became the main character of a stranger's story.",
+            "I have a tiny superstition I still half-believe.",
+            "There's a skill I claim — and one I quietly fake.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/song|music|soundtrack|playlist/.test(ql) || id === "songswap") {
+      return {
+        answer: pickVariant(
+          [
+            "A soft song that sounds like us on a good day.",
+            "Something warm I'd put on while cooking with you.",
+            "A track that makes ordinary moments feel cinematic.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/photo|scavenger|prompt you|sent/.test(ql) || id === "scavenger") {
+      return {
+        answer: pickVariant(
+          [
+            "Found something that made me think of you instantly.",
+            "Sent a little proof that I was paying attention today.",
+            "A small visual 'thinking of us' — not perfect, just true.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/wish|dream|future|hope|looking forward/.test(ql)) {
+      return {
+        answer: pickVariant(
+          [
+            "More unhurried time together — and one brave plan.",
+            "A future that still leaves room for play.",
+            "Us, steadier and softer, with adventures in between.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/fear|worry|hard|need|unsure|regret/.test(ql)) {
+      return {
+        answer: pickVariant(
+          [
+            "I get quiet when I'm unsure — I'd love gentleness then.",
+            "I worry about rushing past the good ordinary days.",
+            "What I need most: patience, and knowing we're on the same team.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/love|appreciate|proud|safe|favorite|joy|smile/.test(ql)) {
+      return {
+        answer: pickVariant(
+          [
+            "The way you make ordinary moments feel chosen.",
+            "I feel safest when we're honest and kind at the same time.",
+            "A small joy: being known without having to perform.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    if (/if |what if|would you|how would/.test(ql) || id === "whatif") {
+      return {
+        answer: pickVariant(
+          [
+            "I'd pick the option that keeps us curious and kind.",
+            "Honestly? Something playful first — practical second.",
+            "We'd figure it out together, probably laughing halfway through.",
+          ],
+          salt
+        ),
+        extra: "",
+      };
+    }
+
+    // Warm general defaults for remaining text games
+    return {
+      answer: pickVariant(
+        [
+          "Keeping it honest: this one matters more than it looks.",
+          "My soft answer — take it as a starting point.",
+          "Something true and simple: I want more of us like this.",
+          "I'd say the kind version out loud first.",
+          "Real talk: closeness > looking impressive.",
+        ],
+        salt
+      ),
+      extra: "",
+    };
+  }
+
+  function applyDefaultAnswers(mode) {
+    const answer = document.getElementById("cg-answer");
+    const extra = document.getElementById("cg-extra");
+    if (!answer) return;
+    const defs = defaultAnswersFor(mode, activeGame, cgPrompts[cgIndex]);
+    if (!answer.classList.contains("admin-hidden")) {
+      answer.value = defs.answer || "";
+      answer.dataset.prefill = "1";
+    } else {
+      answer.value = "";
+      delete answer.dataset.prefill;
+    }
+    if (extra && !document.getElementById("cg-extra-wrap").classList.contains("admin-hidden")) {
+      extra.value = defs.extra || "";
+      extra.dataset.prefill = "1";
+    } else if (extra) {
+      extra.value = "";
+      delete extra.dataset.prefill;
+    }
+  }
+
+  function cgShowPlay() {
+    document.getElementById("cg-play").classList.remove("admin-hidden");
+    document.getElementById("cg-done").classList.add("admin-hidden");
+  }
+
+  async function cgShowDone() {
+    document.getElementById("cg-play").classList.add("admin-hidden");
+    document.getElementById("cg-done").classList.remove("admin-hidden");
+    const art = artFor(activeGame || {});
+    const doneEmoji = document.getElementById("cg-done-emoji");
+    if (doneEmoji) doneEmoji.textContent = art.emoji || "🎉";
+    const doneHero = document.getElementById("cg-done-hero");
+    if (doneHero) doneHero.style.cssText = art.style + "margin-bottom:0.75rem;";
+    const answered = cgAnswers.filter(function (a) {
+      return a.answer !== "(skipped)";
+    }).length;
+    const msg = document.getElementById("cg-done-msg");
+    if (msg) {
+      msg.textContent = "Saving responses…";
+    }
+    document.getElementById("cg-summary").innerHTML = cgAnswers
+      .map(function (a) {
+        return (
+          "<li>" +
+          escapeHtml(a.question) +
+          "<br><strong>" +
+          escapeHtml(a.answer) +
+          "</strong></li>"
+        );
+      })
+      .join("");
+    fireBurst();
+    const saved = await persistGameSession(true);
+    if (msg) {
+      msg.textContent = saved
+        ? "Tracked · " +
+          answered +
+          " of " +
+          cgAnswers.length +
+          " answered" +
+          (cgBestStreak > 1 ? " · best streak " + cgBestStreak : "") +
+          "."
+        : "Finished locally — could not sync responses. Check login and retry View responses.";
+    }
+  }
+
+  function charadesFilteredPrompts() {
+    if (!activeGame || activeGame.mode !== "charades") return [];
+    const list = activeGame.prompts || [];
+    if (cgCharadesLevel === "all") return list.slice();
+    return list.filter(function (p) { return p.level === cgCharadesLevel; });
+  }
+
+  function ensureCharadesAudio() {
+    if (cgAudioCtx) return cgAudioCtx;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) cgAudioCtx = new Ctx();
+    } catch (e) { cgAudioCtx = null; }
+    return cgAudioCtx;
+  }
+
+  function playCharadesBeep(freq, duration, volume) {
+    if (cgSoundMuted) return;
+    const ctx = ensureCharadesAudio();
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq || 880;
+      gain.gain.value = volume != null ? volume : 0.08;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + (duration || 0.12));
+    } catch (e) { /* ignore */ }
+  }
+
+  function updateCharadesClock() {
+    const clock = document.getElementById("cg-charades-clock");
+    const hand = document.getElementById("cg-charades-hand");
+    if (!clock) return;
+    const total = cgTimerSeconds > 0 ? cgTimerSeconds : 1;
+    const frac = Math.max(0, Math.min(1, cgTimerRemaining / total));
+    const deg = Math.round((1 - frac) * 360);
+    const half = Math.ceil(cgTimerSeconds / 2);
+    let color = "#2f9e44";
+    if (cgTimerRemaining <= 30) color = "#e03131";
+    else if (cgTimerRemaining <= half) color = "#f59f00";
+    clock.style.setProperty("--clock-color", color);
+    if (hand) {
+      hand.style.background = color;
+      hand.style.transform = "rotate(" + deg + "deg)";
+    }
+  }
+
+  function stopCharadesTimer() {
+    if (cgTimerHandle) {
+      clearInterval(cgTimerHandle);
+      cgTimerHandle = null;
+    }
+    cgTimerRunning = false;
+  }
+
+  function updateCharadesTimerDisplay() {
+    const el = document.getElementById("cg-charades-timer");
+    if (!el) return;
+    const m = Math.floor(cgTimerRemaining / 60);
+    const sec = cgTimerRemaining % 60;
+    el.textContent = String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
+    if (cgTimerRemaining <= 0) el.classList.add("timeup");
+    else el.classList.remove("timeup");
+    updateCharadesClock();
+  }
+
+  function startCharadesTimer() {
+    const ctx = ensureCharadesAudio();
+    if (ctx && ctx.state === "suspended") { try { ctx.resume(); } catch (e) {} }
+    stopCharadesTimer();
+    if (cgTimerRemaining <= 0) cgTimerRemaining = cgTimerSeconds;
+    updateCharadesTimerDisplay();
+    cgTimerRunning = true;
+    cgTimerHandle = setInterval(function () {
+      if (cgTimerRemaining > 0) {
+        cgTimerRemaining -= 1;
+        updateCharadesTimerDisplay();
+        if (cgTimerRemaining <= 30 && cgTimerRemaining > 0) {
+          playCharadesBeep(cgTimerRemaining <= 10 ? 880 : 660, 0.08, 0.07);
+        }
+        if (cgTimerRemaining <= 0) {
+          stopCharadesTimer();
+          playCharadesBeep(440, 0.4, 0.12);
+        }
+      }
+    }, 1000);
+  }
+
+  function pauseCharadesTimer() {
+    stopCharadesTimer();
+  }
+
+  function toggleCharadesMute() {
+    cgSoundMuted = !cgSoundMuted;
+    sessionStorage.setItem("cg_sound_muted", cgSoundMuted ? "1" : "0");
+    const btn = document.getElementById("cg-charades-mute");
+    if (btn) btn.textContent = cgSoundMuted ? "🔇" : "🔊";
+  }
+
+  function resetCharadesTimer() {
+    stopCharadesTimer();
+    const input = document.getElementById("cg-charades-seconds");
+    if (input) {
+      const v = Number(input.value);
+      if (Number.isFinite(v) && v >= 10) cgTimerSeconds = Math.min(600, v);
+    }
+    cgTimerRemaining = cgTimerSeconds;
+    updateCharadesTimerDisplay();
+  }
+
+  function applyCharadesLevel(level) {
+    cgCharadesLevel = level || "all";
+    sessionStorage.setItem("cg_charades_level", cgCharadesLevel);
+    const sel = document.getElementById("cg-charades-level");
+    if (sel) sel.value = cgCharadesLevel;
+    if (!activeGame || activeGame.mode !== "charades") return;
+    const filtered = charadesFilteredPrompts();
+    cgPrompts = filtered.length ? shuffleArray(filtered.slice()) : (activeGame.prompts || []).slice();
+    cgIndex = 0;
+    cgAnswers = [];
+    cgSessionId = newSessionId();
+    if (filtered.length) {
+      persistGameSession(false);
+    }
+    renderCouplePrompt();
+  }
+
+  function revealCharadesHint() {
+    if (!activeGame || activeGame.mode !== "charades") return;
+    const p = cgPrompts[cgIndex];
+    const hints = (p && Array.isArray(p.hints)) ? p.hints : (p && p.hint ? [p.hint] : []);
+    if (cgCharadesHintsRevealed >= hints.length) return;
+    // deduct time
+    cgTimerRemaining = Math.max(0, cgTimerRemaining - 10);
+    updateCharadesTimerDisplay();
+    if (cgTimerRemaining <= 0) stopCharadesTimer();
+    playCharadesBeep(520, 0.15, 0.09);
+    cgCharadesHintsRevealed += 1;
+    if (!cgTimerRunning) {
+      startCharadesTimer();
+    }
+    const container = document.getElementById("cg-charades-hints");
+    if (container) {
+      const item = document.createElement("div");
+      item.className = "cg-hint-item";
+      item.innerHTML = "<strong>Hint " + cgCharadesHintsRevealed + ":</strong> " + escapeHtml(hints[cgCharadesHintsRevealed - 1]);
+      container.appendChild(item);
+    }
+    const btn = document.getElementById("cg-charades-hint-btn");
+    if (btn) {
+      if (cgCharadesHintsRevealed >= hints.length) {
+        btn.classList.add("admin-hidden");
+      } else {
+        btn.textContent = "Reveal hint " + (cgCharadesHintsRevealed + 1) + " (-10s)";
+      }
+    }
+  }
+
+  function charadesAdvance(label) {
+    stopCharadesTimer();
+    advanceCoupleGame(label);
+    // reset hints
+    const container = document.getElementById("cg-charades-hints");
+    if (container) container.innerHTML = "";
+    const btn = document.getElementById("cg-charades-hint-btn");
+    if (btn) btn.classList.remove("admin-hidden");
+    // reset timer for next; actor starts manually
+    window.setTimeout(function () {
+      resetCharadesTimer();
+    }, 120);
+  }
+
+
+
+  function sudokuIdx(r, c) { return r * 9 + c; }
+
+  function sudokuValid(grid, r, c, num) {
+    for (let i = 0; i < 9; i += 1) {
+      if (grid[sudokuIdx(r, i)] === num) return false;
+      if (grid[sudokuIdx(i, c)] === num) return false;
+    }
+    const br = Math.floor(r / 3) * 3;
+    const bc = Math.floor(c / 3) * 3;
+    for (let i = 0; i < 3; i += 1) {
+      for (let j = 0; j < 3; j += 1) {
+        if (grid[sudokuIdx(br + i, bc + j)] === num) return false;
+      }
+    }
+    return true;
+  }
+
+  function sudokuSolve(grid) {
+    let idx = -1;
+    for (let i = 0; i < 81; i += 1) {
+      if (grid[i] === 0) { idx = i; break; }
+    }
+    if (idx === -1) return true;
+    const r = Math.floor(idx / 9);
+    const c = idx % 9;
+    const nums = [1,2,3,4,5,6,7,8,9].sort(function () { return Math.random() - 0.5; });
+    for (let k = 0; k < nums.length; k += 1) {
+      const n = nums[k];
+      if (sudokuValid(grid, r, c, n)) {
+        grid[idx] = n;
+        if (sudokuSolve(grid)) return true;
+        grid[idx] = 0;
+      }
+    }
+    return false;
+  }
+
+  function generateSudoku(difficulty) {
+    const grid = new Array(81).fill(0);
+    for (let b = 0; b < 3; b += 1) {
+      const nums = [1,2,3,4,5,6,7,8,9].sort(function () { return Math.random() - 0.5; });
+      let i = 0;
+      for (let r = 0; r < 3; r += 1) {
+        for (let c = 0; c < 3; c += 1) {
+          grid[sudokuIdx(b * 3 + r, b * 3 + c)] = nums[i++];
+        }
+      }
+    }
+    sudokuSolve(grid);
+    const solution = grid.slice();
+    const puzzle = grid.slice();
+    const removeMap = { easy: 32, medium: 42, hard: 52, expert: 58 };
+    const removeCount = removeMap[difficulty] || 42;
+    const positions = [];
+    for (let i = 0; i < 81; i += 1) positions.push(i);
+    positions.sort(function () { return Math.random() - 0.5; });
+    for (let i = 0; i < removeCount; i += 1) {
+      puzzle[positions[i]] = 0;
+    }
+    return { puzzle: puzzle, solution: solution };
+  }
+
+  function sudokuCandidatesMask(i) {
+    return cgSudokuCandidates[i] || 0;
+  }
+
+  function sudokuSetCandidate(i, n, on) {
+    if (!cgSudokuCandidates[i]) cgSudokuCandidates[i] = 0;
+    if (on) cgSudokuCandidates[i] |= (1 << n);
+    else cgSudokuCandidates[i] &= ~(1 << n);
+  }
+
+  function pushSudokuHistory() {
+    cgSudokuHistory.push({
+      grid: cgSudokuGrid.slice(),
+      cands: cgSudokuCandidates.slice(),
+    });
+    if (cgSudokuHistory.length > 100) cgSudokuHistory.shift();
+  }
+
+  function undoSudoku() {
+    const prev = cgSudokuHistory.pop();
+    if (!prev) return;
+    cgSudokuGrid = prev.grid.slice();
+    cgSudokuCandidates = prev.cands.slice();
+    renderSudoku();
+    updateSudokuCounts();
+  }
+
+  function sudokuPeers(i) {
+    const r = Math.floor(i / 9);
+    const c = i % 9;
+    const br = Math.floor(r / 3) * 3;
+    const bc = Math.floor(c / 3) * 3;
+    const set = new Set();
+    for (let k = 0; k < 9; k += 1) {
+      set.add(sudokuIdx(r, k));
+      set.add(sudokuIdx(k, c));
+    }
+    for (let rr = 0; rr < 3; rr += 1) {
+      for (let cc = 0; cc < 3; cc += 1) {
+        set.add(sudokuIdx(br + rr, bc + cc));
+      }
+    }
+    set.delete(i);
+    return set;
+  }
+
+  function renderSudoku() {
+    const gridEl = document.getElementById("cg-sudoku-grid");
+    if (!gridEl) return;
+    gridEl.innerHTML = "";
+    const selectedVal = cgSudokuSelected >= 0 ? cgSudokuGrid[cgSudokuSelected] : 0;
+    for (let i = 0; i < 81; i += 1) {
+      const cell = document.createElement("div");
+      cell.className = "sudoku-cell";
+      if (cgSudokuGiven[i]) cell.classList.add("given");
+      if (i === cgSudokuSelected) cell.classList.add("selected");
+      if (cgSudokuSelected >= 0 && sudokuPeers(cgSudokuSelected).has(i)) cell.classList.add("peer");
+      if (selectedVal && cgSudokuGrid[i] === selectedVal && i !== cgSudokuSelected) cell.classList.add("same-num");
+      if (cgSudokuGrid[i] !== 0) {
+        cell.textContent = cgSudokuGrid[i];
+      } else {
+        const mask = cgSudokuCandidates[i] || 0;
+        if (mask) {
+          const candDiv = document.createElement("div");
+          candDiv.className = "cands";
+          for (let n = 1; n <= 9; n += 1) {
+            const sp = document.createElement("span");
+            sp.textContent = (mask & (1 << n)) ? String(n) : "";
+            candDiv.appendChild(sp);
+          }
+          cell.appendChild(candDiv);
+        }
+      }
+      cell.setAttribute("data-idx", String(i));
+      cell.addEventListener("click", function () {
+        cgSudokuSelected = i;
+        renderSudoku();
+      });
+      gridEl.appendChild(cell);
+    }
+    updateSudokuCounts();
+  }
+
+  function updateSudokuCounts() {
+    const counts = [0,0,0,0,0,0,0,0,0,0];
+    for (let i = 0; i < 81; i += 1) {
+      if (cgSudokuGrid[i] !== 0) counts[cgSudokuGrid[i]] += 1;
+    }
+    for (let n = 1; n <= 9; n += 1) {
+      const el = document.querySelector(".sudoku-count[data-count='" + n + "']");
+      if (el) el.textContent = counts[n] < 9 ? " (" + (9 - counts[n]) + ")" : "";
+    }
+  }
+
+  function removeCandidateFromPeers(idx, num) {
+    const peers = sudokuPeers(idx);
+    peers.forEach(function (p) {
+      if (cgSudokuGrid[p] === 0) {
+        sudokuSetCandidate(p, num, false);
+      }
+    });
+  }
+
+  function fillSudokuNumber(n) {
+    if (cgSudokuSelected < 0) return;
+    if (cgSudokuGiven[cgSudokuSelected]) return;
+    pushSudokuHistory();
+    if (n === 0) {
+      cgSudokuGrid[cgSudokuSelected] = 0;
+      cgSudokuCandidates[cgSudokuSelected] = 0;
+    } else if (cgSudokuPencil) {
+      const cur = cgSudokuCandidates[cgSudokuSelected] || 0;
+      if (cur & (1 << n)) {
+        sudokuSetCandidate(cgSudokuSelected, n, false);
+      } else {
+        sudokuSetCandidate(cgSudokuSelected, n, true);
+      }
+    } else {
+      cgSudokuGrid[cgSudokuSelected] = n;
+      cgSudokuCandidates[cgSudokuSelected] = 0;
+      removeCandidateFromPeers(cgSudokuSelected, n);
+    }
+    renderSudoku();
+  }
+
+  function newSudokuPuzzle() {
+    stopSudokuTimer();
+    cgSudokuDifficulty = (document.getElementById("cg-sudoku-difficulty") && document.getElementById("cg-sudoku-difficulty").value) || "medium";
+    const gen = generateSudoku(cgSudokuDifficulty);
+    cgSudokuGrid = gen.puzzle.slice();
+    cgSudokuSolution = gen.solution.slice();
+    cgSudokuGiven = gen.puzzle.map(function (v) { return v !== 0; });
+    cgSudokuCandidates = new Array(81).fill(0);
+    cgSudokuHistory = [];
+    cgSudokuSelected = -1;
+    renderSudoku();
+    startSudokuTimer();
+    const status = document.getElementById("cg-sudoku-status");
+    if (status) status.textContent = "New " + cgSudokuDifficulty + " puzzle.";
+  }
+
+  function checkSudoku() {
+    const gridEl = document.getElementById("cg-sudoku-grid");
+    if (!gridEl) return;
+    let ok = true;
+    let empty = false;
+    for (let i = 0; i < 81; i += 1) {
+      const cell = gridEl.children[i];
+      if (!cell) continue;
+      cell.classList.remove("error", "correct");
+      if (cgSudokuGrid[i] === 0) { empty = true; ok = false; continue; }
+      if (cgSudokuGrid[i] !== cgSudokuSolution[i]) {
+        ok = false;
+        cell.classList.add("error");
+      } else {
+        cell.classList.add("correct");
+      }
+    }
+    const status = document.getElementById("cg-sudoku-status");
+    if (status) {
+      if (ok && !empty) {
+        status.textContent = "Solved! 🎉";
+        stopSudokuTimer();
+        if (activeGame) advanceCoupleGame("Solved ✅");
+      } else if (empty) {
+        status.textContent = "Some cells are empty.";
+      } else {
+        status.textContent = "Some cells are wrong.";
+      }
+    }
+  }
+
+  function hintSudoku() {
+    // find an empty cell and fill
+    const empties = [];
+    for (let i = 0; i < 81; i += 1) {
+      if (cgSudokuGrid[i] === 0) empties.push(i);
+    }
+    if (!empties.length) return;
+    const idx = empties[Math.floor(Math.random() * empties.length)];
+    pushSudokuHistory();
+    cgSudokuGrid[idx] = cgSudokuSolution[idx];
+    cgSudokuCandidates[idx] = 0;
+    removeCandidateFromPeers(idx, cgSudokuSolution[idx]);
+    cgSudokuSelected = idx;
+    renderSudoku();
+    const status = document.getElementById("cg-sudoku-status");
+    if (status) status.textContent = "Hint revealed.";
+  }
+
+  function solveSudokuAll() {
+    pushSudokuHistory();
+    cgSudokuGrid = cgSudokuSolution.slice();
+    cgSudokuCandidates = new Array(81).fill(0);
+    renderSudoku();
+    const status = document.getElementById("cg-sudoku-status");
+    if (status) status.textContent = "Solved.";
+  }
+
+  function startSudokuTimer() {
+    stopSudokuTimer();
+    cgSudokuTimer = 0;
+    const el = document.getElementById("cg-sudoku-timer");
+    if (el) el.textContent = "00:00";
+    cgSudokuTimerHandle = setInterval(function () {
+      cgSudokuTimer += 1;
+      const m = Math.floor(cgSudokuTimer / 60);
+      const sec = cgSudokuTimer % 60;
+      const el2 = document.getElementById("cg-sudoku-timer");
+      if (el2) el2.textContent = String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
+    }, 1000);
+  }
+
+  function stopSudokuTimer() {
+    if (cgSudokuTimerHandle) {
+      clearInterval(cgSudokuTimerHandle);
+      cgSudokuTimerHandle = null;
+    }
   }
 
   function isFsPreferred() {
@@ -2124,8 +3534,26 @@
     }
     const checkBtn = document.getElementById("cg-sudoku-check");
     if (checkBtn) checkBtn.addEventListener("click", checkSudoku);
+    const hintBtn = document.getElementById("cg-sudoku-hint");
+    if (hintBtn) hintBtn.addEventListener("click", hintSudoku);
+    const undoBtn = document.getElementById("cg-sudoku-undo");
+    if (undoBtn) undoBtn.addEventListener("click", undoSudoku);
     const newBtn = document.getElementById("cg-sudoku-new");
     if (newBtn) newBtn.addEventListener("click", newSudokuPuzzle);
+    const solveBtn = document.getElementById("cg-sudoku-solve");
+    if (solveBtn) solveBtn.addEventListener("click", solveSudokuAll);
+    const pencilBtn = document.getElementById("cg-sudoku-pencil");
+    if (pencilBtn) {
+      pencilBtn.addEventListener("click", function () {
+        cgSudokuPencil = !cgSudokuPencil;
+        pencilBtn.textContent = cgSudokuPencil ? "Pencil: On" : "Pencil: Off";
+        pencilBtn.classList.toggle("pencil-on", cgSudokuPencil);
+      });
+    }
+    const diffSel = document.getElementById("cg-sudoku-difficulty");
+    if (diffSel) {
+      diffSel.addEventListener("change", newSudokuPuzzle);
+    }
   })();
 
   (function wireCharades() {
