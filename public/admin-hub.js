@@ -2327,12 +2327,51 @@
       },
     ],
   };
+  const GUARDIAN_PUZZLE = {
+    size: 13,
+    grid: ["#", "B", "L", "A", "C", "K", "P", "E", "P", "P", "E", "R", "#", "S", "#", "I", "#", "A", "#", "O", "#", "R", "#", "T", "#", "S", "H", "Y", "P", "E", "R", "B", "O", "L", "E", "#", "H", "O", "E", "U", "#", "#", "#", "R", "#", "D", "#", "S", "#", "I", "#", "E", "T", "A", "T", "T", "Y", "#", "L", "I", "S", "S", "O", "M", "E", "T", "#", "U", "#", "O", "#", "E", "#", "#", "#", "P", "#", "Y", "L", "A", "R", "Y", "N", "X", "#", "A", "C", "T", "I", "V", "E", "E", "#", "B", "#", "#", "#", "B", "#", "A", "#", "A", "#", "T", "C", "H", "O", "W", "D", "E", "R", "#", "M", "A", "N", "G", "O", "O", "#", "P", "#", "E", "#", "E", "#", "P", "#", "#", "#", "E", "C", "U", "R", "#", "B", "E", "E", "R", "B", "E", "L", "L", "Y", "K", "#", "O", "#", "I", "#", "Z", "#", "E", "#", "A", "#", "E", "#", "S", "P", "O", "T", "T", "E", "D", "D", "I", "C", "K", "#"],
+    clues: {
+      across: [
+        { num: 1, text: "Ground powder (5,6)", cells: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
+        { num: 9, text: "Overstatement (9)", cells: [26, 27, 28, 29, 30, 31, 32, 33, 34] },
+        { num: 10, text: "Tiller / weeder (3)", cells: [36, 37, 38] },
+        { num: 11, text: "Squalid and mangy (5)", cells: [52, 53, 54, 55, 56] },
+        { num: 13, text: "Lithe (7)", cells: [58, 59, 60, 61, 62, 63, 64] },
+        { num: 14, text: "Voice producer (6)", cells: [78, 79, 80, 81, 82, 83] },
+        { num: 15, text: "Agile (6)", cells: [85, 86, 87, 88, 89, 90] },
+        { num: 18, text: "Fishy soup or stew (7)", cells: [104, 105, 106, 107, 108, 109, 110] },
+        { num: 20, text: "Tropical fruit (5)", cells: [112, 113, 114, 115, 116] },
+        { num: 21, text: "Contemptible dog (3)", cells: [130, 131, 132] },
+        { num: 22, text: "Anything but a six-pack after quaffing a six-pack? (4,5)", cells: [134, 135, 136, 137, 138, 139, 140, 141, 142] },
+        { num: 24, text: "British pud (7,4)", cells: [157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167] },
+      ],
+      down: [
+        { num: 2, text: "Cheek (3)", cells: [2, 15, 28] },
+        { num: 3, text: "Continue (5,2)", cells: [4, 17, 30, 43, 56, 69, 82] },
+        { num: 4, text: "Obedient dog? (6)", cells: [6, 19, 32, 45, 58, 71] },
+        { num: 5, text: "Push (5)", cells: [8, 21, 34, 47, 60] },
+        { num: 6, text: "East African (9)", cells: [10, 23, 36, 49, 62, 75, 88, 101, 114] },
+        { num: 7, text: "Feathered projectile (11)", cells: [13, 26, 39, 52, 65, 78, 91, 104, 117, 130, 143] },
+        { num: 8, text: "Get along (3,3,2,3)", cells: [25, 38, 51, 64, 77, 90, 103, 116, 129, 142, 155] },
+        { num: 12, text: "Jet-engine in which turbine coupled to propeller (9)", cells: [54, 67, 80, 93, 106, 119, 132, 145, 158] },
+        { num: 16, text: "Scout\u2019s supporter? (4,3)", cells: [86, 99, 112, 125, 138, 151, 164] },
+        { num: 17, text: "Cakewalk (6)", cells: [97, 110, 123, 136, 149, 162] },
+        { num: 19, text: "Deficiency (of money) (5)", cells: [108, 121, 134, 147, 160] },
+        { num: 23, text: "Type of resin (3)", cells: [140, 153, 166] },
+      ],
+    },
+  };
+
   function newCrosswordPuzzle() {
     const modeSel = document.getElementById("cg-crossword-mode");
     const mode = modeSel ? modeSel.value : "movies";
-    const list = CW_PUZZLES[mode] || CW_PUZZLES.movies;
-    const idx = Math.floor(Math.random() * list.length);
-    cgCrosswordPuzzle = list[idx];
+    if (mode === "guardian") {
+      cgCrosswordPuzzle = GUARDIAN_PUZZLE;
+    } else {
+      const list = CW_PUZZLES[mode] || CW_PUZZLES.movies;
+      const idx = Math.floor(Math.random() * list.length);
+      cgCrosswordPuzzle = list[idx];
+    }
     cgCrosswordGrid = cgCrosswordPuzzle.grid.map(function (ch) { return ch === "#" ? "#" : ""; });
     renderCrossword();
     const status = document.getElementById("cg-crossword-status");
@@ -2410,7 +2449,9 @@
     const sol = cgCrosswordPuzzle.grid;
     let ok = true;
     let empty = false;
-    for (let i = 0; i < 25; i += 1) {
+    const size2 = cgCrosswordPuzzle.size || 5;
+    const total2 = size2 * size2;
+    for (let i = 0; i < total2; i += 1) {
       if (sol[i] === "#") continue;
       const cell = gridEl.children[i];
       const input = cell ? cell.querySelector("input") : null;
@@ -2438,8 +2479,10 @@
   function hintCrossword() {
     if (!cgCrosswordPuzzle) return;
     const sol = cgCrosswordPuzzle.grid;
+    const size3 = cgCrosswordPuzzle.size || 5;
+    const total3 = size3 * size3;
     const empties = [];
-    for (let i = 0; i < 25; i += 1) {
+    for (let i = 0; i < total3; i += 1) {
       if (sol[i] !== "#" && cgCrosswordGrid[i] !== sol[i]) empties.push(i);
     }
     if (!empties.length) return;
