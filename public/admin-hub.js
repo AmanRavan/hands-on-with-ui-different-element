@@ -45,6 +45,8 @@
   let cgSudokuTimerHandle = null;
   let cgSudokuDifficulty = "medium";
   let cgSudokuHintLevel = "medium";
+  let cgCrosswordPuzzle = null;
+  let cgCrosswordGrid = [];
   let cgAnswers = [];
   let cgPrompts = [];
   let pendingChoice = "";
@@ -202,7 +204,8 @@
       g.mode === "knock" ||
       g.mode === "charades" ||
       g.mode === "firsttime" ||
-      g.mode === "sudoku"
+      g.mode === "sudoku" ||
+      g.mode === "crossword"
     );
   }
 
@@ -2089,6 +2092,178 @@
     }
   }
 
+
+  const CROSSWORD_PUZZLES = [
+    {
+      size: 5,
+      solution: "SPARE#####LEND#####", // not used; we'll use grid below
+    },
+  ];
+
+  // We'll instead define puzzles as grid arrays.
+  const CW_PUZZLES = [
+    {
+      grid: [
+        "S","P","A","R","E",
+        "#","L","#","#","#",
+        "#","E","#","#","#",
+        "#","N","#","#","#",
+        "#","D","#","#","#",
+      ],
+      clues: {
+        across: [{ num: 1, text: "Extra, not used (5)", cells: [0,1,2,3,4] }],
+        down: [{ num: 1, text: "Loan temporarily (4)", cells: [1,6,11,16] }],
+      },
+    },
+    {
+      grid: [
+        "B","R","A","I","N",
+        "L","#","#","#","#",
+        "O","#","#","#","#",
+        "O","#","#","#","#",
+        "D","#","#","#","#",
+      ],
+      clues: {
+        across: [{ num: 1, text: "Organ for thinking (5)", cells: [0,1,2,3,4] }],
+        down: [{ num: 1, text: "Red liquid (5)", cells: [0,5,10,15,20] }],
+      },
+    },
+    {
+      grid: [
+        "S","T","A","R","S",
+        "H","#","#","#","#",
+        "I","#","#","#","#",
+        "N","#","#","#","#",
+        "E","#","#","#","#",
+      ],
+      clues: {
+        across: [{ num: 1, text: "Twinkling in sky (5)", cells: [0,1,2,3,4] }],
+        down: [{ num: 1, text: "To glow (5)", cells: [0,5,10,15,20] }],
+      },
+    },
+    {
+      grid: [
+        "P","L","A","N","T",
+        "O","#","#","#","#",
+        "I","#","#","#","#",
+        "N","#","#","#","#",
+        "T","#","#","#","#",
+      ],
+      clues: {
+        across: [{ num: 1, text: "Green living thing (5)", cells: [0,1,2,3,4] }],
+        down: [{ num: 1, text: "Mark with finger (5)", cells: [0,5,10,15,20] }],
+      },
+    },
+    {
+      grid: [
+        "C","L","O","U","D",
+        "L","#","#","#","#",
+        "I","#","#","#","#",
+        "M","#","#","#","#",
+        "B","#","#","#","#",
+      ],
+      clues: {
+        across: [{ num: 1, text: "White in sky (5)", cells: [0,1,2,3,4] }],
+        down: [{ num: 1, text: "To ascend (5)", cells: [0,5,10,15,20] }],
+      },
+    },
+  ];
+
+  function newCrosswordPuzzle() {
+    const idx = Math.floor(Math.random() * CW_PUZZLES.length);
+    cgCrosswordPuzzle = CW_PUZZLES[idx];
+    cgCrosswordGrid = cgCrosswordPuzzle.grid.map(function (ch) { return ch === "#" ? "#" : ""; });
+    renderCrossword();
+    const status = document.getElementById("cg-crossword-status");
+    if (status) status.textContent = "New puzzle ready.";
+  }
+
+  function renderCrossword() {
+    const gridEl = document.getElementById("cg-crossword-grid");
+    if (!gridEl || !cgCrosswordPuzzle) return;
+    gridEl.innerHTML = "";
+    const sol = cgCrosswordPuzzle.grid;
+    for (let i = 0; i < 25; i += 1) {
+      const cell = document.createElement("div");
+      cell.className = "crossword-cell";
+      if (sol[i] === "#") {
+        cell.classList.add("blocked");
+      } else {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.maxLength = 1;
+        input.value = cgCrosswordGrid[i] === "#" ? "" : cgCrosswordGrid[i];
+        input.setAttribute("data-idx", String(i));
+        input.addEventListener("input", function () {
+          let v = input.value.toUpperCase().replace(/[^A-Z]/g, "");
+          input.value = v;
+          cgCrosswordGrid[i] = v || "";
+        });
+        cell.appendChild(input);
+      }
+      gridEl.appendChild(cell);
+    }
+    // clues
+    const cluesEl = document.getElementById("cg-crossword-clues");
+    if (cluesEl) {
+      let html = "<h4>Across</h4><ul>";
+      cgCrosswordPuzzle.clues.across.forEach(function (cl) {
+        html += "<li><strong>" + cl.num + ".</strong> " + escapeHtml(cl.text) + "</li>";
+      });
+      html += "</ul><h4>Down</h4><ul>";
+      cgCrosswordPuzzle.clues.down.forEach(function (cl) {
+        html += "<li><strong>" + cl.num + ".</strong> " + escapeHtml(cl.text) + "</li>";
+      });
+      html += "</ul>";
+      cluesEl.innerHTML = html;
+    }
+  }
+
+  function checkCrossword() {
+    const gridEl = document.getElementById("cg-crossword-grid");
+    if (!gridEl || !cgCrosswordPuzzle) return;
+    const sol = cgCrosswordPuzzle.grid;
+    let ok = true;
+    let empty = false;
+    for (let i = 0; i < 25; i += 1) {
+      if (sol[i] === "#") continue;
+      const cell = gridEl.children[i];
+      const input = cell ? cell.querySelector("input") : null;
+      const val = input ? input.value.toUpperCase() : "";
+      cgCrosswordGrid[i] = val;
+      if (!val) { empty = true; ok = false; continue; }
+      cell.classList.remove("error", "correct");
+      if (val !== sol[i]) { ok = false; cell.classList.add("error"); }
+      else cell.classList.add("correct");
+    }
+    const status = document.getElementById("cg-crossword-status");
+    if (status) {
+      if (ok && !empty) {
+        status.textContent = "Solved! 🎉";
+        if (activeGame) advanceCoupleGame("Solved ✅");
+      } else if (empty) {
+        status.textContent = "Some cells are empty.";
+      } else {
+        status.textContent = "Some cells are wrong.";
+      }
+    }
+  }
+
+  function hintCrossword() {
+    if (!cgCrosswordPuzzle) return;
+    const sol = cgCrosswordPuzzle.grid;
+    const empties = [];
+    for (let i = 0; i < 25; i += 1) {
+      if (sol[i] !== "#" && cgCrosswordGrid[i] !== sol[i]) empties.push(i);
+    }
+    if (!empties.length) return;
+    const idx = empties[Math.floor(Math.random() * empties.length)];
+    cgCrosswordGrid[idx] = sol[idx];
+    renderCrossword();
+    const status = document.getElementById("cg-crossword-status");
+    if (status) status.textContent = "Hint revealed.";
+  }
+
   function setupModeUI(mode) {
     const choice = document.getElementById("cg-choice-row");
     const answer = document.getElementById("cg-answer");
@@ -2197,6 +2372,13 @@
       choice.classList.add("admin-hidden");
       if (sudokuWrap) sudokuWrap.classList.remove("admin-hidden");
       try { newSudokuPuzzle(); } catch (e) { console.error("sudoku err", e); }
+    } else if (mode === "crossword") {
+      answer.classList.add("admin-hidden");
+      saveBtn.classList.add("admin-hidden");
+      choice.classList.add("admin-hidden");
+      const cwWrap = document.getElementById("cg-crossword-wrap");
+      if (cwWrap) cwWrap.classList.remove("admin-hidden");
+      newCrosswordPuzzle();
     }
 
     choice.querySelectorAll("[data-knock]").forEach(function (btn) {
@@ -2421,6 +2603,15 @@
   document.getElementById("cg-skip").addEventListener("click", function () {
     advanceCoupleGame("(skipped)");
   });
+
+  (function wireCrossword() {
+    const checkBtn = document.getElementById("cg-crossword-check");
+    if (checkBtn) checkBtn.addEventListener("click", checkCrossword);
+    const hintBtn = document.getElementById("cg-crossword-hint");
+    if (hintBtn) hintBtn.addEventListener("click", hintCrossword);
+    const newBtn = document.getElementById("cg-crossword-new");
+    if (newBtn) newBtn.addEventListener("click", newCrosswordPuzzle);
+  })();
 
   (function wireSudoku() {
     const pad = document.getElementById("cg-sudoku-pad");

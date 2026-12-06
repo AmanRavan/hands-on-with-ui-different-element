@@ -1267,6 +1267,81 @@
       color: #fff;
     }
 
+    .crossword-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0;
+      width: min(300px, 100%);
+      margin: 0 auto 0.85rem;
+      border: 2px solid var(--ink);
+      border-radius: 0.6rem;
+      overflow: hidden;
+      background: var(--panel);
+    }
+
+    .crossword-cell {
+      aspect-ratio: 1 / 1;
+      display: grid;
+      place-items: center;
+      font-family: "Fraunces", serif;
+      font-size: clamp(1rem, 4vw, 1.35rem);
+      font-weight: 700;
+      border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+      background: #fff;
+      position: relative;
+    }
+
+    .crossword-cell.blocked {
+      background: var(--ink);
+    }
+
+    .crossword-cell input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      text-align: center;
+      font: inherit;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: transparent;
+      color: var(--ink);
+      padding: 0;
+    }
+
+    .crossword-cell.error input {
+      color: var(--no);
+      background: color-mix(in srgb, var(--no) 15%, transparent);
+    }
+
+    .crossword-cell.correct input {
+      color: var(--yes);
+    }
+
+    .crossword-clues {
+      width: min(300px, 100%);
+      margin: 0 auto 0.75rem;
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+
+    .crossword-clues h4 {
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0.5rem 0 0.25rem;
+    }
+
+    .crossword-clues ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .crossword-clues li {
+      margin: 0.2rem 0;
+    }
+
     @media (max-width: 560px) {
       .admin-overlay {
         padding: 0;
@@ -2308,6 +2383,16 @@
                 <ol id="cg-sudoku-leaderboard-list"></ol>
               </div>
               <p class="admin-stats" id="cg-sudoku-status" style="margin:0.5rem 0 0;"></p>
+            </div>
+            <div id="cg-crossword-wrap" class="admin-hidden">
+              <div class="crossword-grid" id="cg-crossword-grid"></div>
+              <div class="crossword-clues" id="cg-crossword-clues"></div>
+              <div class="tq-actions" style="margin-top:0.6rem;">
+                <button type="button" class="admin-btn" id="cg-crossword-check">Check</button>
+                <button type="button" class="admin-btn ghost" id="cg-crossword-hint">Hint</button>
+                <button type="button" class="admin-btn ghost" id="cg-crossword-new">New</button>
+              </div>
+              <p class="admin-stats" id="cg-crossword-status" style="margin:0.5rem 0 0;"></p>
             </div>
             <div class="tq-actions">
               <button type="button" class="admin-btn" id="cg-save">Save &amp; next</button>
@@ -3547,9 +3632,9 @@
 
     })();
   </script>
-  <script src="/knock-jokes.js?v=27"></script>
-  <script src="/couple-games-data.js?v=27"></script>
-  <script src="/game-visuals.js?v=27"></script>
-  <script src="/admin-hub.js?v=27"></script>
+  <script src="/knock-jokes.js?v=28"></script>
+  <script src="/couple-games-data.js?v=28"></script>
+  <script src="/game-visuals.js?v=28"></script>
+  <script src="/admin-hub.js?v=28"></script>
 </body>
 </html>
