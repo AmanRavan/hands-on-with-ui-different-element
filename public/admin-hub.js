@@ -47,6 +47,7 @@
   let cgSudokuHintLevel = "medium";
   let cgCrosswordPuzzle = null;
   let cgCrosswordGrid = [];
+  let cgCrosswordSelected = -1;
   let cgAnswers = [];
   let cgPrompts = [];
   let pendingChoice = "";
@@ -2183,23 +2184,47 @@
     if (!gridEl || !cgCrosswordPuzzle) return;
     gridEl.innerHTML = "";
     const sol = cgCrosswordPuzzle.grid;
+    // compute start cells for numbering
+    const starts = new Set();
+    if (cgCrosswordPuzzle.clues) {
+      (cgCrosswordPuzzle.clues.across || []).forEach(function (cl) { starts.add(cl.cells[0]); });
+      (cgCrosswordPuzzle.clues.down || []).forEach(function (cl) { starts.add(cl.cells[0]); });
+    }
+    let numCounter = 1;
+    const cellNumber = {};
+    // assign numbers in row-major order
+    for (let i = 0; i < 25; i += 1) {
+      if (starts.has(i)) cellNumber[i] = numCounter++;
+    }
+
     for (let i = 0; i < 25; i += 1) {
       const cell = document.createElement("div");
       cell.className = "crossword-cell";
       if (sol[i] === "#") {
         cell.classList.add("blocked");
       } else {
+        if (cellNumber[i]) {
+          const numSpan = document.createElement("span");
+          numSpan.className = "cell-num";
+          numSpan.textContent = String(cellNumber[i]);
+          cell.appendChild(numSpan);
+        }
         const input = document.createElement("input");
         input.type = "text";
         input.maxLength = 1;
         input.value = cgCrosswordGrid[i] === "#" ? "" : cgCrosswordGrid[i];
         input.setAttribute("data-idx", String(i));
+        input.addEventListener("focus", function () {
+          cgCrosswordSelected = i;
+          renderCrossword();
+        });
         input.addEventListener("input", function () {
           let v = input.value.toUpperCase().replace(/[^A-Z]/g, "");
           input.value = v;
           cgCrosswordGrid[i] = v || "";
         });
         cell.appendChild(input);
+        if (i === cgCrosswordSelected) cell.classList.add("selected");
       }
       gridEl.appendChild(cell);
     }
