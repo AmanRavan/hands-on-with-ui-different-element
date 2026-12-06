@@ -44,6 +44,7 @@
   let cgSudokuTimer = 0;
   let cgSudokuTimerHandle = null;
   let cgSudokuDifficulty = "medium";
+  let cgSudokuHintLevel = "medium";
   let cgAnswers = [];
   let cgPrompts = [];
   let pendingChoice = "";
@@ -1901,14 +1902,15 @@
       if (cgSudokuGrid[i] === 0) empties.push(i);
     }
     if (!empties.length) return;
-    // prefer naked single
     let chosen = -1;
     let possible = [];
-    for (let i = 0; i < empties.length; i += 1) {
-      const p = sudokuPossible(empties[i]);
-      if (p.length === 1) { chosen = empties[i]; possible = p; break; }
+    if (cgSudokuHintLevel === "easy") {
+      for (let i = 0; i < empties.length; i += 1) {
+        const p = sudokuPossible(empties[i]);
+        if (p.length === 1) { chosen = empties[i]; possible = p; break; }
+      }
     }
-    if (chosen === -1) {
+    if (chosen === -1 && cgSudokuHintLevel !== "hard") {
       // fewest candidates
       let best = empties[0];
       let bestPoss = sudokuPossible(best);
@@ -1918,6 +1920,10 @@
       }
       chosen = best;
       possible = bestPoss;
+    }
+    if (chosen === -1) {
+      chosen = empties[Math.floor(Math.random() * empties.length)];
+      possible = sudokuPossible(chosen);
     }
     pushSudokuHistory();
     const val = possible.length === 1 ? possible[0] : cgSudokuSolution[chosen];
@@ -2370,6 +2376,13 @@
     const diffSel = document.getElementById("cg-sudoku-difficulty");
     if (diffSel) {
       diffSel.addEventListener("change", newSudokuPuzzle);
+    }
+    const hintLevelSel = document.getElementById("cg-sudoku-hint-level");
+    if (hintLevelSel) {
+      hintLevelSel.value = cgSudokuHintLevel;
+      hintLevelSel.addEventListener("change", function () {
+        cgSudokuHintLevel = hintLevelSel.value;
+      });
     }
   })();
 
