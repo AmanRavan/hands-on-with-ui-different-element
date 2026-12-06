@@ -1818,6 +1818,7 @@
       cgSudokuGrid[cgSudokuSelected] = 0;
       cgSudokuCandidates[cgSudokuSelected] = 0;
     } else if (cgSudokuPencil) {
+      cgSudokuGrid[cgSudokuSelected] = 0;
       const cur = cgSudokuCandidates[cgSudokuSelected] || 0;
       if (cur & (1 << n)) {
         sudokuSetCandidate(cgSudokuSelected, n, false);
