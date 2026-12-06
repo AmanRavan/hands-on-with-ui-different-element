@@ -194,7 +194,8 @@
       g.mode === "mostlikely" ||
       g.mode === "knock" ||
       g.mode === "charades" ||
-      g.mode === "firsttime"
+      g.mode === "firsttime" ||
+      g.mode === "sudoku"
     );
   }
 
@@ -1690,7 +1691,9 @@
     const solution = grid.slice();
     // remove cells
     const puzzle = grid.slice();
-    const positions = Array.from({ length: 81 }, function (_, i) { return i; }).sort(function () { return Math.random() - 0.5; });
+    const positions = [];
+    for (let i = 0; i < 81; i += 1) positions.push(i);
+    positions.sort(function () { return Math.random() - 0.5; });
     const removeCount = 45;
     for (let i = 0; i < removeCount; i += 1) {
       puzzle[positions[i]] = 0;
@@ -1883,7 +1886,7 @@
       saveBtn.classList.add("admin-hidden");
       choice.classList.add("admin-hidden");
       if (sudokuWrap) sudokuWrap.classList.remove("admin-hidden");
-      newSudokuPuzzle();
+      try { newSudokuPuzzle(); } catch (e) { console.error("sudoku err", e); }
     }
 
     choice.querySelectorAll("[data-knock]").forEach(function (btn) {
