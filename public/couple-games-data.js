@@ -2256,7 +2256,7 @@ window.COUPLE_GAMES = window.COUPLE_GAMES.concat([
   {
     id: "first-times",
     kicker: "First times",
-    title: "First Times",
+    title: "Never Have I Ever",
     desc: "100 firsts - tap I have or Never. From sweet to spicy.",
     mode: "never",
     tip: "Tap honestly. No judgment, just discovery.",
