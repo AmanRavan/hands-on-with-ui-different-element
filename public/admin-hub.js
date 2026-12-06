@@ -2103,81 +2103,240 @@
   ];
 
   // We'll instead define puzzles as grid arrays.
-  const CW_PUZZLES = [
-    {
-      grid: [
-        "S","P","A","R","E",
-        "#","L","#","#","#",
-        "#","E","#","#","#",
-        "#","N","#","#","#",
-        "#","D","#","#","#",
-      ],
-      clues: {
-        across: [{ num: 1, text: "Extra, not used (5)", cells: [0,1,2,3,4] }],
-        down: [{ num: 1, text: "Loan temporarily (4)", cells: [1,6,11,16] }],
+  const CW_PUZZLES = {
+    "movies": [
+      {
+        grid: ["T", "I", "T", "A", "N", "I", "#", "#", "#", "#", "G", "#", "#", "#", "#", "E", "#", "#", "#", "#", "R", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
       },
-    },
-    {
-      grid: [
-        "B","R","A","I","N",
-        "L","#","#","#","#",
-        "O","#","#","#","#",
-        "O","#","#","#","#",
-        "D","#","#","#","#",
-      ],
-      clues: {
-        across: [{ num: 1, text: "Organ for thinking (5)", cells: [0,1,2,3,4] }],
-        down: [{ num: 1, text: "Red liquid (5)", cells: [0,5,10,15,20] }],
+      {
+        grid: ["B", "R", "A", "I", "N", "L", "#", "#", "#", "#", "O", "#", "#", "#", "#", "O", "#", "#", "#", "#", "D", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
       },
-    },
-    {
-      grid: [
-        "S","T","A","R","S",
-        "H","#","#","#","#",
-        "I","#","#","#","#",
-        "N","#","#","#","#",
-        "E","#","#","#","#",
-      ],
-      clues: {
-        across: [{ num: 1, text: "Twinkling in sky (5)", cells: [0,1,2,3,4] }],
-        down: [{ num: 1, text: "To glow (5)", cells: [0,5,10,15,20] }],
+      {
+        grid: ["S", "T", "A", "R", "S", "H", "#", "#", "#", "#", "I", "#", "#", "#", "#", "N", "#", "#", "#", "#", "E", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
       },
-    },
-    {
-      grid: [
-        "P","L","A","N","T",
-        "O","#","#","#","#",
-        "I","#","#","#","#",
-        "N","#","#","#","#",
-        "T","#","#","#","#",
-      ],
-      clues: {
-        across: [{ num: 1, text: "Green living thing (5)", cells: [0,1,2,3,4] }],
-        down: [{ num: 1, text: "Mark with finger (5)", cells: [0,5,10,15,20] }],
+      {
+        grid: ["P", "L", "A", "N", "T", "O", "#", "#", "#", "#", "I", "#", "#", "#", "#", "N", "#", "#", "#", "#", "T", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
       },
-    },
-    {
-      grid: [
-        "C","L","O","U","D",
-        "L","#","#","#","#",
-        "I","#","#","#","#",
-        "M","#","#","#","#",
-        "B","#","#","#","#",
-      ],
-      clues: {
-        across: [{ num: 1, text: "White in sky (5)", cells: [0,1,2,3,4] }],
-        down: [{ num: 1, text: "To ascend (5)", cells: [0,5,10,15,20] }],
+      {
+        grid: ["C", "L", "O", "U", "D", "L", "#", "#", "#", "#", "I", "#", "#", "#", "#", "M", "#", "#", "#", "#", "B", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
       },
-    },
-  ];
-
+    ],
+    "hard": [
+      {
+        grid: ["A", "B", "Y", "S", "S", "C", "#", "#", "#", "#", "R", "#", "#", "#", "#", "I", "#", "#", "#", "#", "D", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["C", "R", "Y", "P", "T", "R", "#", "#", "#", "#", "I", "#", "#", "#", "#", "S", "#", "#", "#", "#", "P", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["D", "W", "A", "R", "F", "R", "#", "#", "#", "#", "O", "#", "#", "#", "#", "W", "#", "#", "#", "#", "N", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["F", "L", "U", "F", "F", "R", "#", "#", "#", "#", "O", "#", "#", "#", "#", "S", "#", "#", "#", "#", "T", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["G", "L", "Y", "P", "H", "R", "#", "#", "#", "#", "A", "#", "#", "#", "#", "S", "#", "#", "#", "#", "P", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+    ],
+    "cartoons": [
+      {
+        grid: ["A", "S", "T", "R", "O", "N", "#", "#", "#", "#", "I", "#", "#", "#", "#", "M", "#", "#", "#", "#", "E", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["T", "O", "M", "#", "#", "W", "#", "#", "#", "#", "E", "#", "#", "#", "#", "E", "#", "#", "#", "#", "T", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (3 letters)", cells: [0, 1, 2] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["D", "O", "R", "A", "#", "O", "#", "#", "#", "#", "N", "#", "#", "#", "#", "A", "#", "#", "#", "#", "L", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (4 letters)", cells: [0, 1, 2, 3] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["J", "E", "R", "R", "Y", "I", "#", "#", "#", "#", "M", "#", "#", "#", "#", "M", "#", "#", "#", "#", "Y", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["P", "L", "U", "T", "O", "O", "#", "#", "#", "#", "I", "#", "#", "#", "#", "N", "#", "#", "#", "#", "T", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+    ],
+    "actors": [
+      {
+        grid: ["A", "M", "I", "T", "#", "N", "#", "#", "#", "#", "I", "#", "#", "#", "#", "L", "#", "#", "#", "#", "#", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (4 letters)", cells: [0, 1, 2, 3] }],
+          down: [{ num: 1, text: "Down (4 letters)", cells: [0, 5, 10, 15] }],
+        },
+      },
+      {
+        grid: ["S", "A", "I", "F", "#", "H", "#", "#", "#", "#", "A", "#", "#", "#", "#", "H", "#", "#", "#", "#", "#", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (4 letters)", cells: [0, 1, 2, 3] }],
+          down: [{ num: 1, text: "Down (4 letters)", cells: [0, 5, 10, 15] }],
+        },
+      },
+      {
+        grid: ["A", "J", "A", "Y", "#", "K", "#", "#", "#", "#", "S", "#", "#", "#", "#", "H", "#", "#", "#", "#", "#", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (4 letters)", cells: [0, 1, 2, 3] }],
+          down: [{ num: 1, text: "Down (4 letters)", cells: [0, 5, 10, 15] }],
+        },
+      },
+      {
+        grid: ["R", "A", "N", "I", "#", "I", "#", "#", "#", "#", "S", "#", "#", "#", "#", "H", "#", "#", "#", "#", "I", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (4 letters)", cells: [0, 1, 2, 3] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["H", "E", "M", "A", "#", "R", "#", "#", "#", "#", "I", "#", "#", "#", "#", "T", "#", "#", "#", "#", "H", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (4 letters)", cells: [0, 1, 2, 3] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+    ],
+    "legends": [
+      {
+        grid: ["A", "S", "H", "O", "K", "K", "#", "#", "#", "#", "B", "#", "#", "#", "#", "A", "#", "#", "#", "#", "R", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["H", "E", "R", "O", "#", "O", "#", "#", "#", "#", "N", "#", "#", "#", "#", "O", "#", "#", "#", "#", "R", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (4 letters)", cells: [0, 1, 2, 3] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["B", "R", "A", "V", "E", "O", "#", "#", "#", "#", "L", "#", "#", "#", "#", "D", "#", "#", "#", "#", "#", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (4 letters)", cells: [0, 5, 10, 15] }],
+        },
+      },
+      {
+        grid: ["G", "L", "O", "R", "Y", "R", "#", "#", "#", "#", "E", "#", "#", "#", "#", "A", "#", "#", "#", "#", "T", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["Q", "U", "E", "S", "T", "U", "#", "#", "#", "#", "E", "#", "#", "#", "#", "E", "#", "#", "#", "#", "N", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+    ],
+    "war": [
+      {
+        grid: ["T", "A", "N", "K", "#", "R", "#", "#", "#", "#", "O", "#", "#", "#", "#", "O", "#", "#", "#", "#", "P", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (4 letters)", cells: [0, 1, 2, 3] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["G", "U", "N", "#", "#", "U", "#", "#", "#", "#", "A", "#", "#", "#", "#", "R", "#", "#", "#", "#", "D", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (3 letters)", cells: [0, 1, 2] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["B", "O", "M", "B", "#", "R", "#", "#", "#", "#", "A", "#", "#", "#", "#", "V", "#", "#", "#", "#", "E", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (4 letters)", cells: [0, 1, 2, 3] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["A", "R", "M", "Y", "#", "R", "#", "#", "#", "#", "M", "#", "#", "#", "#", "O", "#", "#", "#", "#", "R", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (4 letters)", cells: [0, 1, 2, 3] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+      {
+        grid: ["S", "I", "E", "G", "E", "W", "#", "#", "#", "#", "O", "#", "#", "#", "#", "R", "#", "#", "#", "#", "D", "#", "#", "#", "#"],
+        clues: {
+          across: [{ num: 1, text: "Across (5 letters)", cells: [0, 1, 2, 3, 4] }],
+          down: [{ num: 1, text: "Down (5 letters)", cells: [0, 5, 10, 15, 20] }],
+        },
+      },
+    ],
+  };
   function newCrosswordPuzzle() {
-    const idx = Math.floor(Math.random() * CW_PUZZLES.length);
-    cgCrosswordPuzzle = CW_PUZZLES[idx];
+    const modeSel = document.getElementById("cg-crossword-mode");
+    const mode = modeSel ? modeSel.value : "movies";
+    const list = CW_PUZZLES[mode] || CW_PUZZLES.movies;
+    const idx = Math.floor(Math.random() * list.length);
+    cgCrosswordPuzzle = list[idx];
     cgCrosswordGrid = cgCrosswordPuzzle.grid.map(function (ch) { return ch === "#" ? "#" : ""; });
     renderCrossword();
     const status = document.getElementById("cg-crossword-status");
-    if (status) status.textContent = "New puzzle ready.";
+    if (status) status.textContent = "New " + mode + " puzzle ready.";
   }
 
   function renderCrossword() {
@@ -2638,6 +2797,8 @@
     if (hintBtn) hintBtn.addEventListener("click", hintCrossword);
     const newBtn = document.getElementById("cg-crossword-new");
     if (newBtn) newBtn.addEventListener("click", newCrosswordPuzzle);
+    const modeSel = document.getElementById("cg-crossword-mode");
+    if (modeSel) modeSel.addEventListener("change", newCrosswordPuzzle);
   })();
 
   (function wireSudoku() {
