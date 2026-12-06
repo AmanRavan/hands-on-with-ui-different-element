@@ -281,11 +281,33 @@
     }
   }
 
+  function unpinnedSet() {
+    try {
+      const raw = localStorage.getItem("cg_unpinned");
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (e) {
+      return new Set();
+    }
+  }
+
   function isFavorite(id) {
+    if (id === "firsttime") {
+      return !unpinnedSet().has(id);
+    }
     return favoriteSet().has(id);
   }
 
   function toggleFavorite(id) {
+    if (id === "firsttime") {
+      const set = unpinnedSet();
+      if (set.has(id)) set.delete(id);
+      else set.add(id);
+      try {
+        localStorage.setItem("cg_unpinned", JSON.stringify(Array.from(set)));
+      } catch (e) { /* ignore */ }
+      return;
+    }
     const set = favoriteSet();
     if (set.has(id)) set.delete(id);
     else set.add(id);
