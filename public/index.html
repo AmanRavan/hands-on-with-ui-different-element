@@ -1364,6 +1364,40 @@
       margin: 0.2rem 0;
     }
 
+    .admin-btn {
+      transition: transform 0.12s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .admin-btn:active {
+      transform: scale(0.96);
+    }
+
+    .admin-game-card {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .admin-game-card:hover:not(:disabled) {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 0 16px 32px color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+
+    .admin-sheet {
+      background:
+        radial-gradient(ellipse 80% 50% at 0% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent),
+        radial-gradient(ellipse 70% 50% at 100% 100%, color-mix(in srgb, var(--no) 6%, transparent), transparent),
+        color-mix(in srgb, var(--bg1) 92%, #fff);
+    }
+
+    .cg-bar {
+      background-size: 200% 100%;
+      animation: shimmer 2.4s linear infinite;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 0% 0; }
+      100% { background-position: 200% 0; }
+    }
+
     @media (max-width: 560px) {
       .admin-overlay {
         padding: 0;
@@ -3654,9 +3688,9 @@
 
     })();
   </script>
-  <script src="/knock-jokes.js?v=29"></script>
-  <script src="/couple-games-data.js?v=29"></script>
-  <script src="/game-visuals.js?v=29"></script>
-  <script src="/admin-hub.js?v=29"></script>
+  <script src="/knock-jokes.js?v=30"></script>
+  <script src="/couple-games-data.js?v=30"></script>
+  <script src="/game-visuals.js?v=30"></script>
+  <script src="/admin-hub.js?v=30"></script>
 </body>
 </html>

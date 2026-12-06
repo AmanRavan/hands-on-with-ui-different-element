@@ -1876,6 +1876,7 @@
       if (ok && !empty) {
         status.textContent = "Solved! 🎉";
         stopSudokuTimer();
+        fireBurst();
         if (activeGame) {
           const nameInput = document.getElementById("cg-sudoku-name");
           const name = (nameInput && nameInput.value ? nameInput.value : "Anonymous").trim() || "Anonymous";
@@ -2265,6 +2266,7 @@
     if (status) {
       if (ok && !empty) {
         status.textContent = "Solved! 🎉";
+        fireBurst();
         if (activeGame) advanceCoupleGame("Solved ✅");
       } else if (empty) {
         status.textContent = "Some cells are empty.";
