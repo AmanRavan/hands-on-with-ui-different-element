@@ -1872,7 +1872,8 @@
         status.textContent = "Solved! 🎉";
         stopSudokuTimer();
         if (activeGame) {
-          const name = (window.prompt("Your name for leaderboard:", "") || "Anonymous").trim() || "Anonymous";
+          const nameInput = document.getElementById("cg-sudoku-name");
+          const name = (nameInput && nameInput.value ? nameInput.value : "Anonymous").trim() || "Anonymous";
           advanceCoupleGame(JSON.stringify({ time: cgSudokuTimer, name: name }));
           window.setTimeout(loadSudokuLeaderboard, 300);
         }
