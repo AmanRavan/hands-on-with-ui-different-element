@@ -189,7 +189,8 @@
       g.mode === "never" ||
       g.mode === "mostlikely" ||
       g.mode === "knock" ||
-      g.mode === "charades"
+      g.mode === "charades" ||
+      g.mode === "firsttime"
     );
   }
 
@@ -744,6 +745,24 @@
       .join("");
   }
 
+  function firstTimeNeverSet() {
+    try {
+      const raw = localStorage.getItem("cg_firsttime_never");
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  function addFirstTimeNever(q) {
+    try {
+      const set = firstTimeNeverSet();
+      set.add(q);
+      localStorage.setItem("cg_firsttime_never", JSON.stringify(Array.from(set)));
+    } catch (e) { /* ignore */ }
+  }
+
   function promptListFor(game) {
     if (game.daily) {
       const day = Math.floor(Date.now() / 86400000);
@@ -755,6 +774,13 @@
       if (cgCharadesLevel === "all") return list.slice();
       const filtered = list.filter(function (p) { return p.level === cgCharadesLevel; });
       return (filtered.length ? filtered : list).slice();
+    }
+    if (game.mode === "firsttime") {
+      const never = firstTimeNeverSet();
+      const list = (game.prompts || []).filter(function (p) {
+        return !never.has(questionLabel(p));
+      });
+      return (list.length ? list : (game.prompts || []).slice()).slice();
     }
     return game.prompts.slice();
   }
@@ -1635,6 +1661,18 @@
       saveBtn.classList.add("admin-hidden");
       if (charadesWrap) charadesWrap.classList.remove("admin-hidden");
       if (charadesPoster) charadesPoster.classList.remove("admin-hidden");
+    } else if (mode === "firsttime") {
+      answer.classList.add("admin-hidden");
+      saveBtn.classList.add("admin-hidden");
+      choice.classList.remove("admin-hidden");
+      choice.innerHTML =
+        "<button type='button' class='admin-btn' data-pick='Yes'>Yes ✅</button>" +
+        "<button type='button' class='admin-btn rf-no' data-pick='No'>No 🙅</button>" +
+        "<button type='button' class='admin-btn' data-pick='Want to do it'>Want to do it 💭</button>" +
+        "<button type='button' class='admin-btn' data-pick='Try it now'>Try it now 🔥</button>" +
+        "<button type='button' class='admin-btn ghost' data-pick='Not interested'>Not interested 🚫</button>" +
+        "<button type='button' class='admin-btn ghost' data-pick='Skip'>Skip ⏭️</button>" +
+        "<button type='button' class='admin-btn rf-no' data-pick='Never'>Never 🙅‍♂️</button>";
     }
 
     choice.querySelectorAll("[data-knock]").forEach(function (btn) {
@@ -1781,6 +1819,9 @@
 
   function advanceCoupleGame(answerText) {
     const p = cgPrompts[cgIndex];
+    if (activeGame && activeGame.mode === "firsttime" && String(answerText) === "Never") {
+      addFirstTimeNever(questionLabel(p));
+    }
     let q;
     if (activeGame && activeGame.mode === "knock") {
       q =

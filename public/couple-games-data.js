@@ -2933,6 +2933,56 @@ window.COUPLE_GAMES = window.COUPLE_GAMES.concat([
       { q: "Bob Biswas", hints: ["Bob Biswas, an insurance agent, is released from hospital after eight years in a coma and is welcomed by his wife Mary and son Benny. He has lost his memory and does not remember the past.", "Genre: Action, Crime, Drama.", "Act the title word by word, no speaking.", "Mime the main object or action from the story.", "Show the emotion of the lead character.", "Break the title into syllables and act each.", "Use an imaginary prop to hint the setting.", "Show how many words are in the title with fingers.", "Act the first word: Bob.", "First letter of the title is B."], level: "medium", poster: "https://m.media-amazon.com/images/M/MV5BZGM0MThhMmItODA4OC00YjMxLWFiNTgtOTM5OGJlNzRkYzVhXkEyXkFqcGc@._V1_SX300.jpg", snippet: "Bob Biswas, an insurance agent, is released from hospital after eight years in a coma and is welcomed by his wife Mary and son Benny. He has lost his memory and does not remember the past." },
     ],
   },
+  {
+    id: "firsttime",
+    kicker: "First times",
+    title: "First Time",
+    desc: "40 first-time tasks - tap Yes, No, Want to, Try now, Skip, or Never.",
+    mode: "firsttime",
+    tip: "Tap honestly. Never hides the task forever.",
+    prompts: [
+      { q: "Have you ever kissed a boy?" },
+      { q: "Have you ever kissed a girl?" },
+      { q: "Have you ever held hands with someone?" },
+      { q: "Have you ever hugged someone tightly?" },
+      { q: "Have you ever gone on a date?" },
+      { q: "Have you ever been on a romantic walk?" },
+      { q: "Have you ever said 'I love you' to someone?" },
+      { q: "Have you ever received a love letter?" },
+      { q: "Have you ever slow-danced with someone?" },
+      { q: "Have you ever shared a blanket with someone?" },
+      { q: "Have you ever cooked a meal for someone?" },
+      { q: "Have you ever surprised someone with a gift?" },
+      { q: "Have you ever been surprised with a gift?" },
+      { q: "Have you ever watched a sunset together?" },
+      { q: "Have you ever watched a sunrise together?" },
+      { q: "Have you ever traveled to a new city with someone?" },
+      { q: "Have you ever stayed up all night talking?" },
+      { q: "Have you ever played a truth or dare game?" },
+      { q: "Have you ever played 20 questions?" },
+      { q: "Have you ever shared a secret with someone?" },
+      { q: "Have you ever cried in front of someone?" },
+      { q: "Have you ever laughed until you cried with someone?" },
+      { q: "Have you ever argued and made up?" },
+      { q: "Have you ever held someone's face while talking?" },
+      { q: "Have you ever kissed someone's forehead?" },
+      { q: "Have you ever kissed someone's hand?" },
+      { q: "Have you ever given a massage to someone?" },
+      { q: "Have you ever received a massage from someone?" },
+      { q: "Have you ever fed someone by hand?" },
+      { q: "Have you ever been fed by hand?" },
+      { q: "Have you ever danced in the rain?" },
+      { q: "Have you ever taken a spontaneous trip?" },
+      { q: "Have you ever written a poem for someone?" },
+      { q: "Have you ever sung to someone?" },
+      { q: "Have you ever played a board game together?" },
+      { q: "Have you ever cooked together?" },
+      { q: "Have you ever built something together?" },
+      { q: "Have you ever planned a surprise date?" },
+      { q: "Have you ever taken photos together?" },
+      { q: "Have you ever made a playlist for someone?" },
+    ],
+  },
 ]);
 
 /* Knock knock · 1000 (tap rhythm) */
@@ -2958,7 +3008,7 @@ window.COUPLE_GAMES = window.COUPLE_GAMES.concat([
 
 /* Tap-only catalog: drop every game that needs typing. */
 (function () {
-  const TAP = { yesno: 1, never: 1, mostlikely: 1, rather: 1, knock: 1, charades: 1 };
+  const TAP = { yesno: 1, never: 1, mostlikely: 1, rather: 1, knock: 1, charades: 1, firsttime: 1 };
   window.COUPLE_GAMES = window.COUPLE_GAMES.filter(function (g) {
     return !!TAP[g.mode];
   });
