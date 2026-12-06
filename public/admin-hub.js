@@ -1896,46 +1896,125 @@
     return res;
   }
 
+  function findHiddenSingle() {
+    // check rows
+    for (let r = 0; r < 9; r += 1) {
+      for (let n = 1; n <= 9; n += 1) {
+        const cells = [];
+        for (let c = 0; c < 9; c += 1) {
+          const i = sudokuIdx(r, c);
+          if (cgSudokuGrid[i] === 0 && sudokuPossible(i).indexOf(n) !== -1) cells.push(i);
+        }
+        if (cells.length === 1) return { cell: cells[0], num: n, scope: "row " + (r + 1) };
+      }
+    }
+    // check cols
+    for (let c = 0; c < 9; c += 1) {
+      for (let n = 1; n <= 9; n += 1) {
+        const cells = [];
+        for (let r = 0; r < 9; r += 1) {
+          const i = sudokuIdx(r, c);
+          if (cgSudokuGrid[i] === 0 && sudokuPossible(i).indexOf(n) !== -1) cells.push(i);
+        }
+        if (cells.length === 1) return { cell: cells[0], num: n, scope: "column " + (c + 1) };
+      }
+    }
+    // check boxes
+    for (let b = 0; b < 9; b += 1) {
+      const br = Math.floor(b / 3) * 3;
+      const bc = (b % 3) * 3;
+      for (let n = 1; n <= 9; n += 1) {
+        const cells = [];
+        for (let r = 0; r < 3; r += 1) {
+          for (let c = 0; c < 3; c += 1) {
+            const i = sudokuIdx(br + r, bc + c);
+            if (cgSudokuGrid[i] === 0 && sudokuPossible(i).indexOf(n) !== -1) cells.push(i);
+          }
+        }
+        if (cells.length === 1) return { cell: cells[0], num: n, scope: "box " + (b + 1) };
+      }
+    }
+    return null;
+  }
+
   function hintSudoku() {
     const empties = [];
     for (let i = 0; i < 81; i += 1) {
       if (cgSudokuGrid[i] === 0) empties.push(i);
     }
     if (!empties.length) return;
-    let chosen = -1;
-    let possible = [];
+    const status = document.getElementById("cg-sudoku-status");
+    cgSudokuSelected = -1;
+
     if (cgSudokuHintLevel === "easy") {
+      // reveal a naked single
+      let chosen = -1;
+      let possible = [];
       for (let i = 0; i < empties.length; i += 1) {
         const p = sudokuPossible(empties[i]);
         if (p.length === 1) { chosen = empties[i]; possible = p; break; }
       }
+      if (chosen === -1) {
+        let best = empties[0];
+        let bestPoss = sudokuPossible(best);
+        for (let i = 1; i < empties.length; i += 1) {
+          const p = sudokuPossible(empties[i]);
+          if (p.length < bestPoss.length) { best = empties[i]; bestPoss = p; }
+        }
+        chosen = best;
+        possible = bestPoss;
+      }
+      pushSudokuHistory();
+      const val = possible.length === 1 ? possible[0] : cgSudokuSolution[chosen];
+      cgSudokuGrid[chosen] = val;
+      cgSudokuCandidates[chosen] = 0;
+      removeCandidateFromPeers(chosen, val);
+      cgSudokuSelected = chosen;
+      renderSudoku();
+      const r = Math.floor(chosen / 9) + 1;
+      const c = chosen % 9 + 1;
+      if (status) status.textContent = "Easy hint: cell (" + r + "," + c + ") = " + val + ".";
+      return;
     }
-    if (chosen === -1 && cgSudokuHintLevel !== "hard" && cgSudokuHintLevel !== "hardest") {
-      // fewest candidates
+
+    if (cgSudokuHintLevel === "medium") {
+      // show candidates for the cell with fewest possibilities
       let best = empties[0];
       let bestPoss = sudokuPossible(best);
       for (let i = 1; i < empties.length; i += 1) {
         const p = sudokuPossible(empties[i]);
         if (p.length < bestPoss.length) { best = empties[i]; bestPoss = p; }
       }
-      chosen = best;
-      possible = bestPoss;
+      const r = Math.floor(best / 9) + 1;
+      const c = best % 9 + 1;
+      cgSudokuSelected = best;
+      renderSudoku();
+      if (status) status.textContent = "Medium hint: cell (" + r + "," + c + ") can be " + bestPoss.join(", ") + ".";
+      return;
     }
-    if (chosen === -1) {
-      chosen = empties[Math.floor(Math.random() * empties.length)];
-      possible = sudokuPossible(chosen);
+
+    if (cgSudokuHintLevel === "hard") {
+      const hs = findHiddenSingle();
+      if (hs) {
+        const r = Math.floor(hs.cell / 9) + 1;
+        const c = hs.cell % 9 + 1;
+        cgSudokuSelected = hs.cell;
+        renderSudoku();
+        if (status) status.textContent = "Hard hint: in " + hs.scope + ", " + hs.num + " can only go in cell (" + r + "," + c + ").";
+      } else {
+        if (status) status.textContent = "Hard hint: no hidden single found; try eliminating candidates.";
+      }
+      return;
     }
-    pushSudokuHistory();
-    const val = possible.length === 1 ? possible[0] : cgSudokuSolution[chosen];
-    cgSudokuGrid[chosen] = val;
-    cgSudokuCandidates[chosen] = 0;
-    removeCandidateFromPeers(chosen, val);
-    cgSudokuSelected = chosen;
-    renderSudoku();
-    const r = Math.floor(chosen / 9) + 1;
-    const c = chosen % 9 + 1;
-    const status = document.getElementById("cg-sudoku-status");
-    if (status) status.textContent = "Hint: cell (" + r + "," + c + ") must be " + val + ".";
+
+    // hardest: strategic tip
+    const tips = [
+      "Look for a row, column, or box with many filled cells.",
+      "Try scanning for a number that appears 8 times already.",
+      "Use pencil marks to track remaining candidates.",
+      "Check each 3x3 box for missing numbers.",
+    ];
+    if (status) status.textContent = "Hardest hint: " + tips[Math.floor(Math.random() * tips.length)];
   }
 
   function solveSudokuAll() {
