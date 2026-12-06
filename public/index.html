@@ -1273,11 +1273,12 @@
       gap: 0;
       width: min(420px, 100%);
       margin: 0 auto 1rem;
-      border: 3px solid var(--ink);
-      border-radius: 0.75rem;
+      border: 3px solid #6366f1;
+      border-radius: 0.9rem;
       overflow: hidden;
-      background: linear-gradient(145deg, color-mix(in srgb, var(--bg1) 90%, #fff), color-mix(in srgb, var(--bg2) 70%, #fff));
-      box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+      background: linear-gradient(135deg, #6366f1, #8b5cf6, #ec4899);
+      box-shadow: 0 14px 32px rgba(99,102,241,0.25);
+      padding: 3px;
     }
 
     .crossword-cell {
@@ -1287,23 +1288,24 @@
       font-family: "Fraunces", serif;
       font-size: clamp(1.1rem, 4.5vw, 1.5rem);
       font-weight: 700;
-      border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
-      background: rgba(255,255,255,0.6);
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.92);
       position: relative;
-      transition: background 0.15s ease, transform 0.15s ease;
+      transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
     }
 
     .crossword-cell:hover {
-      background: color-mix(in srgb, var(--accent) 12%, rgba(255,255,255,0.8));
+      background: #fef3c7;
+      transform: scale(1.05);
     }
 
     .crossword-cell.selected {
-      background: color-mix(in srgb, var(--accent) 25%, rgba(255,255,255,0.9));
-      box-shadow: inset 0 0 0 2px var(--accent);
+      background: #dbeafe;
+      box-shadow: inset 0 0 0 2px #3b82f6;
     }
 
     .crossword-cell.blocked {
-      background: var(--ink);
+      background: linear-gradient(135deg, #1e293b, #0f172a);
     }
 
     .crossword-cell input {
@@ -1315,17 +1317,17 @@
       font-weight: 700;
       text-transform: uppercase;
       background: transparent;
-      color: var(--ink);
+      color: #1e293b;
       padding: 0;
     }
 
     .crossword-cell.error input {
-      color: var(--no);
-      background: color-mix(in srgb, var(--no) 15%, transparent);
+      color: #dc2626;
+      background: rgba(220,38,38,0.12);
     }
 
     .crossword-cell.correct input {
-      color: var(--yes);
+      color: #16a34a;
     }
 
     .crossword-cell .cell-num {
@@ -1334,24 +1336,28 @@
       left: 3px;
       font-size: 0.55rem;
       font-weight: 700;
-      color: var(--muted);
+      color: #6366f1;
       line-height: 1;
       font-family: "Outfit", sans-serif;
     }
 
     .crossword-clues {
-      width: min(300px, 100%);
+      width: min(420px, 100%);
       margin: 0 auto 0.75rem;
       font-size: 0.9rem;
       line-height: 1.4;
+      background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(236,72,153,0.08));
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
     }
 
     .crossword-clues h4 {
       font-size: 0.75rem;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--muted);
+      color: #6366f1;
       margin: 0.5rem 0 0.25rem;
+      font-weight: 700;
     }
 
     .crossword-clues ul {
@@ -1361,7 +1367,14 @@
     }
 
     .crossword-clues li {
-      margin: 0.2rem 0;
+      margin: 0.25rem 0;
+      padding: 0.2rem 0.4rem;
+      border-radius: 0.4rem;
+      transition: background 0.15s ease;
+    }
+
+    .crossword-clues li:hover {
+      background: rgba(99,102,241,0.1);
     }
 
     .admin-btn {
@@ -3699,9 +3712,9 @@
 
     })();
   </script>
-  <script src="/knock-jokes.js?v=32"></script>
-  <script src="/couple-games-data.js?v=32"></script>
-  <script src="/game-visuals.js?v=32"></script>
-  <script src="/admin-hub.js?v=32"></script>
+  <script src="/knock-jokes.js?v=33"></script>
+  <script src="/couple-games-data.js?v=33"></script>
+  <script src="/game-visuals.js?v=33"></script>
+  <script src="/admin-hub.js?v=33"></script>
 </body>
 </html>
