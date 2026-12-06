@@ -1910,7 +1910,7 @@
         if (p.length === 1) { chosen = empties[i]; possible = p; break; }
       }
     }
-    if (chosen === -1 && cgSudokuHintLevel !== "hard") {
+    if (chosen === -1 && cgSudokuHintLevel !== "hard" && cgSudokuHintLevel !== "hardest") {
       // fewest candidates
       let best = empties[0];
       let bestPoss = sudokuPossible(best);
@@ -2356,7 +2356,16 @@
     const checkBtn = document.getElementById("cg-sudoku-check");
     if (checkBtn) checkBtn.addEventListener("click", checkSudoku);
     const hintBtn = document.getElementById("cg-sudoku-hint");
-    if (hintBtn) hintBtn.addEventListener("click", hintSudoku);
+    if (hintBtn) hintBtn.addEventListener("click", function () {
+      const input = window.prompt("Hint level: easy / medium / hard / hardest", cgSudokuHintLevel);
+      if (input === null) return;
+      const level = String(input).trim().toLowerCase();
+      if (["easy","medium","hard","hardest"].indexOf(level) === -1) return;
+      cgSudokuHintLevel = level;
+      const sel = document.getElementById("cg-sudoku-hint-level");
+      if (sel) sel.value = level;
+      hintSudoku();
+    });
     const undoBtn = document.getElementById("cg-sudoku-undo");
     if (undoBtn) undoBtn.addEventListener("click", undoSudoku);
     const newBtn = document.getElementById("cg-sudoku-new");
