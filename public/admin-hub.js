@@ -1885,22 +1885,51 @@
     }
   }
 
+  function sudokuPossible(i) {
+    const r = Math.floor(i / 9);
+    const c = i % 9;
+    const res = [];
+    for (let n = 1; n <= 9; n += 1) {
+      if (sudokuValid(cgSudokuGrid, r, c, n)) res.push(n);
+    }
+    return res;
+  }
+
   function hintSudoku() {
-    // find an empty cell and fill
     const empties = [];
     for (let i = 0; i < 81; i += 1) {
       if (cgSudokuGrid[i] === 0) empties.push(i);
     }
     if (!empties.length) return;
-    const idx = empties[Math.floor(Math.random() * empties.length)];
+    // prefer naked single
+    let chosen = -1;
+    let possible = [];
+    for (let i = 0; i < empties.length; i += 1) {
+      const p = sudokuPossible(empties[i]);
+      if (p.length === 1) { chosen = empties[i]; possible = p; break; }
+    }
+    if (chosen === -1) {
+      // fewest candidates
+      let best = empties[0];
+      let bestPoss = sudokuPossible(best);
+      for (let i = 1; i < empties.length; i += 1) {
+        const p = sudokuPossible(empties[i]);
+        if (p.length < bestPoss.length) { best = empties[i]; bestPoss = p; }
+      }
+      chosen = best;
+      possible = bestPoss;
+    }
     pushSudokuHistory();
-    cgSudokuGrid[idx] = cgSudokuSolution[idx];
-    cgSudokuCandidates[idx] = 0;
-    removeCandidateFromPeers(idx, cgSudokuSolution[idx]);
-    cgSudokuSelected = idx;
+    const val = possible.length === 1 ? possible[0] : cgSudokuSolution[chosen];
+    cgSudokuGrid[chosen] = val;
+    cgSudokuCandidates[chosen] = 0;
+    removeCandidateFromPeers(chosen, val);
+    cgSudokuSelected = chosen;
     renderSudoku();
+    const r = Math.floor(chosen / 9) + 1;
+    const c = chosen % 9 + 1;
     const status = document.getElementById("cg-sudoku-status");
-    if (status) status.textContent = "Hint revealed.";
+    if (status) status.textContent = "Hint: cell (" + r + "," + c + ") must be " + val + ".";
   }
 
   function solveSudokuAll() {
