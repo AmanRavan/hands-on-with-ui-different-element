@@ -209,6 +209,9 @@
       escapeHtml(g.desc) +
       "</span>" +
       "<span class='g-actions'>" +
+      "<span data-action='favorite'>" +
+      (isFavorite(g.id) ? "★" : "☆") +
+      "</span>" +
       "<span data-action='play'>Play</span>" +
       "<span data-action='responses'>" +
       escapeHtml(respLabel) +
@@ -268,6 +271,29 @@
     return map[kicker] || "✨";
   }
 
+  function favoriteSet() {
+    try {
+      const raw = localStorage.getItem("cg_favorites");
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  function isFavorite(id) {
+    return favoriteSet().has(id);
+  }
+
+  function toggleFavorite(id) {
+    const set = favoriteSet();
+    if (set.has(id)) set.delete(id);
+    else set.add(id);
+    try {
+      localStorage.setItem("cg_favorites", JSON.stringify(Array.from(set)));
+    } catch (e) { /* ignore */ }
+  }
+
   function appendGamesByKicker(sections, list) {
     let lastKick = "";
     list.forEach(function (g) {
@@ -289,12 +315,18 @@
     const grid = document.getElementById("admin-game-grid");
     await refreshGameCounts();
     const sections = [];
+    const favs = COUPLE_GAMES.filter(function (g) { return isFavorite(g.id); });
     const quick = [];
     const rest = [];
     COUPLE_GAMES.forEach(function (g) {
       if (isQuickSelectGame(g)) quick.push(g);
       else rest.push(g);
     });
+
+    if (favs.length) {
+      sections.push('<p class="admin-game-section">⭐ Favorites</p>');
+      favs.forEach(function (g) { sections.push(gameCardHtml(g)); });
+    }
 
     // Just-select (tap) games first
     if (quick.length) {
@@ -440,6 +472,11 @@
           "play";
         const game = findGame(id);
         if (!game) return;
+        if (action === "favorite") {
+          toggleFavorite(id);
+          renderGameGrid();
+          return;
+        }
         activeGame = game;
         if (action === "responses") {
           cgRespFilter = game.id;
