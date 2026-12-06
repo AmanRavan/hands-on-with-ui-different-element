@@ -2356,16 +2356,22 @@
     const checkBtn = document.getElementById("cg-sudoku-check");
     if (checkBtn) checkBtn.addEventListener("click", checkSudoku);
     const hintBtn = document.getElementById("cg-sudoku-hint");
-    if (hintBtn) hintBtn.addEventListener("click", function () {
-      const input = window.prompt("Hint level: easy / medium / hard / hardest", cgSudokuHintLevel);
-      if (input === null) return;
-      const level = String(input).trim().toLowerCase();
-      if (["easy","medium","hard","hardest"].indexOf(level) === -1) return;
-      cgSudokuHintLevel = level;
-      const sel = document.getElementById("cg-sudoku-hint-level");
-      if (sel) sel.value = level;
-      hintSudoku();
-    });
+    const hintLevels = document.getElementById("cg-sudoku-hint-levels");
+    if (hintBtn && hintLevels) {
+      hintBtn.addEventListener("click", function () {
+        hintLevels.classList.toggle("admin-hidden");
+      });
+      hintLevels.querySelectorAll("[data-hint-level]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const level = btn.getAttribute("data-hint-level");
+          cgSudokuHintLevel = level;
+          const sel = document.getElementById("cg-sudoku-hint-level");
+          if (sel) sel.value = level;
+          hintLevels.classList.add("admin-hidden");
+          hintSudoku();
+        });
+      });
+    }
     const undoBtn = document.getElementById("cg-sudoku-undo");
     if (undoBtn) undoBtn.addEventListener("click", undoSudoku);
     const newBtn = document.getElementById("cg-sudoku-new");
