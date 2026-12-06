@@ -1871,7 +1871,11 @@
       if (ok && !empty) {
         status.textContent = "Solved! 🎉";
         stopSudokuTimer();
-        if (activeGame) advanceCoupleGame("Solved ✅");
+        if (activeGame) {
+          const name = (window.prompt("Your name for leaderboard:", "") || "Anonymous").trim() || "Anonymous";
+          advanceCoupleGame(JSON.stringify({ time: cgSudokuTimer, name: name }));
+          window.setTimeout(loadSudokuLeaderboard, 300);
+        }
       } else if (empty) {
         status.textContent = "Some cells are empty.";
       } else {
@@ -1919,6 +1923,48 @@
       const el2 = document.getElementById("cg-sudoku-timer");
       if (el2) el2.textContent = String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
     }, 1000);
+  }
+
+  async function loadSudokuLeaderboard() {
+    const listEl = document.getElementById("cg-sudoku-leaderboard-list");
+    const wrap = document.getElementById("cg-sudoku-leaderboard");
+    if (!listEl) return;
+    if (wrap) wrap.classList.remove("admin-hidden");
+    listEl.innerHTML = "<li>Loading…</li>";
+    try {
+      const res = await fetch("/api/admin/game?game=sudoku", {
+        headers: { Authorization: "Bearer " + adminToken() },
+      });
+      const data = await res.json().catch(function () { return {}; });
+      if (!data || !data.ok) {
+        listEl.innerHTML = "<li>Could not load.</li>";
+        return;
+      }
+      const rows = [];
+      (data.sessions || []).forEach(function (sess) {
+        (sess.answers || []).forEach(function (a) {
+          try {
+            const obj = JSON.parse(a.answer);
+            if (obj && typeof obj.time === "number") {
+              rows.push({ time: obj.time, name: obj.name || "Anonymous" });
+            }
+          } catch (e) { /* skip */ }
+        });
+      });
+      rows.sort(function (x, y) { return x.time - y.time; });
+      const top = rows.slice(0, 10);
+      if (!top.length) {
+        listEl.innerHTML = "<li>No times yet.</li>";
+        return;
+      }
+      listEl.innerHTML = top.map(function (r, i) {
+        const m = Math.floor(r.time / 60);
+        const sec = r.time % 60;
+        return "<li>" + (i + 1) + ". " + escapeHtml(r.name) + " — " + String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0") + "</li>";
+      }).join("");
+    } catch (e) {
+      listEl.innerHTML = "<li>Could not load.</li>";
+    }
   }
 
   function stopSudokuTimer() {
@@ -2281,6 +2327,8 @@
     if (newBtn) newBtn.addEventListener("click", newSudokuPuzzle);
     const solveBtn = document.getElementById("cg-sudoku-solve");
     if (solveBtn) solveBtn.addEventListener("click", solveSudokuAll);
+    const lbBtn = document.getElementById("cg-sudoku-leaderboard-btn");
+    if (lbBtn) lbBtn.addEventListener("click", loadSudokuLeaderboard);
     const pencilBtn = document.getElementById("cg-sudoku-pencil");
     if (pencilBtn) {
       pencilBtn.addEventListener("click", function () {
