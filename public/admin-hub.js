@@ -2598,6 +2598,9 @@
     const gridEl = document.getElementById("cg-crossword-grid");
     if (!gridEl || !cgCrosswordPuzzle) return;
     gridEl.innerHTML = "";
+    const size = cgCrosswordPuzzle.size || 5;
+    const total = size * size;
+    gridEl.style.gridTemplateColumns = "repeat(" + size + ", 1fr)";
     const sol = cgCrosswordPuzzle.grid;
     // compute start cells for numbering
     const starts = new Set();
@@ -2605,14 +2608,13 @@
       (cgCrosswordPuzzle.clues.across || []).forEach(function (cl) { starts.add(cl.cells[0]); });
       (cgCrosswordPuzzle.clues.down || []).forEach(function (cl) { starts.add(cl.cells[0]); });
     }
-    let numCounter = 1;
     const cellNumber = {};
-    // assign numbers in row-major order
-    for (let i = 0; i < 25; i += 1) {
-      if (starts.has(i)) cellNumber[i] = numCounter++;
+    if (cgCrosswordPuzzle.clues) {
+      (cgCrosswordPuzzle.clues.across || []).forEach(function (cl) { cellNumber[cl.cells[0]] = cl.num; });
+      (cgCrosswordPuzzle.clues.down || []).forEach(function (cl) { cellNumber[cl.cells[0]] = cl.num; });
     }
 
-    for (let i = 0; i < 25; i += 1) {
+    for (let i = 0; i < total; i += 1) {
       const cell = document.createElement("div");
       cell.className = "crossword-cell";
       if (sol[i] === "#") {
