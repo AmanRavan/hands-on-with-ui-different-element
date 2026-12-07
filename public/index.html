@@ -2284,6 +2284,26 @@
     .summary-answers strong { color: var(--ink); }
   </style>
 <link rel="manifest" href="/manifest.json">
+
+    .mobile-toggle-btn {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      z-index: 9999;
+      font: inherit;
+      font-weight: 600;
+      border: none;
+      border-radius: 999px;
+      padding: 0.7rem 1rem;
+      background: linear-gradient(135deg, #6366f1, #ec4899);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(99,102,241,0.35);
+      cursor: pointer;
+    }
+    body.mobile-mode .admin-btn { min-height: 44px; font-size: 1rem; }
+    body.mobile-mode .cg-select { font-size: 1rem; min-height: 44px; }
+    body.mobile-mode { font-size: 17px; }
+
 </head>
 <body data-theme="blush">
   <div class="palette" role="group" aria-label="Color palette">
@@ -3793,10 +3813,12 @@
 
     })();
   </script>
-  <script src="/knock-jokes.js?v=45"></script>
-  <script src="/couple-games-data.js?v=45"></script>
-  <script src="/game-visuals.js?v=45"></script>
-  <script src="/admin-hub.js?v=45"></script>
+  <script src="/knock-jokes.js?v=46"></script>
+  <script src="/couple-games-data.js?v=46"></script>
+  <script src="/game-visuals.js?v=46"></script>
+  <script src="/admin-hub.js?v=46"></script>
+<button type="button" id="mobile-toggle" class="mobile-toggle-btn">📱 Mobile</button>
+<script>document.getElementById("mobile-toggle").addEventListener("click",function(){document.body.classList.toggle("mobile-mode");this.textContent=document.body.classList.contains("mobile-mode")?"🖥️ Desktop":"📱 Mobile";});</script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js");}</script>
 </body>
 </html>
