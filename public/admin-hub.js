@@ -2696,6 +2696,49 @@
     });
     const status = document.getElementById("cg-tictactoe-status");
     const w = ticTacToeWinner(cgTicTacToeBoard);
+    // remove previous overlay
+    const oldOverlay = gridEl.querySelector(".tt-overlay");
+    if (oldOverlay) oldOverlay.remove();
+    if (w && w !== "draw") {
+      // find winning line
+      const lines = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+      let winLine = null;
+      for (const ln of lines) {
+        const [a,c,d] = ln;
+        if (cgTicTacToeBoard[a] && cgTicTacToeBoard[a] === cgTicTacToeBoard[c] && cgTicTacToeBoard[a] === cgTicTacToeBoard[d]) { winLine = ln; break; }
+      }
+      if (winLine) {
+        const [a,,d] = winLine;
+        const r1 = Math.floor(a/3), c1 = a%3;
+        const r2 = Math.floor(d/3), c2 = d%3;
+        const x1 = (c1 + 0.5) / 3 * 100;
+        const y1 = (r1 + 0.5) / 3 * 100;
+        const x2 = (c2 + 0.5) / 3 * 100;
+        const y2 = (r2 + 0.5) / 3 * 100;
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("class", "tt-overlay");
+        svg.setAttribute("viewBox", "0 0 100 100");
+        svg.style.position = "absolute";
+        svg.style.inset = "0";
+        svg.style.width = "100%";
+        svg.style.height = "100%";
+        svg.style.pointerEvents = "none";
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", String(x1));
+        line.setAttribute("y1", String(y1));
+        line.setAttribute("x2", String(x2));
+        line.setAttribute("y2", String(y2));
+        line.setAttribute("stroke", "#22c55e");
+        line.setAttribute("stroke-width", "6");
+        line.setAttribute("stroke-linecap", "round");
+        svg.appendChild(line);
+        gridEl.appendChild(svg);
+      }
+    }
     if (status) {
       if (w === "draw") status.textContent = "Draw!";
       else if (w) status.textContent = w + " wins!";
