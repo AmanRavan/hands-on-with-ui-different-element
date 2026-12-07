@@ -185,7 +185,7 @@
 
     .palette.collapsed .swatches,
     .palette.collapsed .rgb-box { display: none; }
-    .palette-toggle { border: none; background: transparent; cursor: pointer; font-weight: 700; }
+    .palette-toggle { border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); background: var(--panel); color: var(--ink); cursor: pointer; font-weight: 700; border-radius: 0.4rem; padding: 0.2rem 0.5rem; }
     .palette {
       position: fixed;
       top: 1rem;
@@ -3818,10 +3818,10 @@
 
     })();
   </script>
-  <script src="/knock-jokes.js?v=49"></script>
-  <script src="/couple-games-data.js?v=49"></script>
-  <script src="/game-visuals.js?v=49"></script>
-  <script src="/admin-hub.js?v=49"></script>
+  <script src="/knock-jokes.js?v=50"></script>
+  <script src="/couple-games-data.js?v=50"></script>
+  <script src="/game-visuals.js?v=50"></script>
+  <script src="/admin-hub.js?v=50"></script>
 <button type="button" id="mobile-toggle" class="mobile-toggle-btn">📱 Mobile</button>
 <script>document.getElementById("mobile-toggle").addEventListener("click",function(){document.body.classList.toggle("mobile-mode");this.textContent=document.body.classList.contains("mobile-mode")?"🖥️ Desktop":"📱 Mobile";});</script>
 <script>document.getElementById("palette-toggle").addEventListener("click",function(){var p=document.querySelector(".palette");p.classList.toggle("collapsed");this.textContent=p.classList.contains("collapsed")?"+":"−";});</script>
