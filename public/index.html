@@ -183,6 +183,9 @@
       z-index: 0;
     }
 
+    .palette.collapsed .swatches,
+    .palette.collapsed .rgb-box { display: none; }
+    .palette-toggle { border: none; background: transparent; cursor: pointer; font-weight: 700; }
     .palette {
       position: fixed;
       top: 1rem;
@@ -2309,6 +2312,7 @@
 <body data-theme="blush">
   <div class="palette" role="group" aria-label="Color palette">
     <span>Palette</span>
+    <button type="button" class="palette-toggle" id="palette-toggle" aria-label="Collapse palette">−</button>
     <div class="swatches">
       <button type="button" class="swatch" data-theme-btn="blush" aria-label="Blush palette" aria-pressed="true" title="Blush"></button>
       <button type="button" class="swatch" data-theme-btn="ocean" aria-label="Ocean palette" aria-pressed="false" title="Ocean"></button>
@@ -3814,12 +3818,13 @@
 
     })();
   </script>
-  <script src="/knock-jokes.js?v=48"></script>
-  <script src="/couple-games-data.js?v=48"></script>
-  <script src="/game-visuals.js?v=48"></script>
-  <script src="/admin-hub.js?v=48"></script>
+  <script src="/knock-jokes.js?v=49"></script>
+  <script src="/couple-games-data.js?v=49"></script>
+  <script src="/game-visuals.js?v=49"></script>
+  <script src="/admin-hub.js?v=49"></script>
 <button type="button" id="mobile-toggle" class="mobile-toggle-btn">📱 Mobile</button>
 <script>document.getElementById("mobile-toggle").addEventListener("click",function(){document.body.classList.toggle("mobile-mode");this.textContent=document.body.classList.contains("mobile-mode")?"🖥️ Desktop":"📱 Mobile";});</script>
+<script>document.getElementById("palette-toggle").addEventListener("click",function(){var p=document.querySelector(".palette");p.classList.toggle("collapsed");this.textContent=p.classList.contains("collapsed")?"+":"−";});</script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js");}</script>
 </body>
 </html>
