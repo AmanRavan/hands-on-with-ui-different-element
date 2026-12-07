@@ -50,6 +50,7 @@
   let cgCrosswordSelected = -1;
   let cgTicTacToeBoard = Array(9).fill("");
   let cgTicTacToeTurn = "X";
+  let cgTicTacToeSize = 3;
   let cgAnswers = [];
   let cgPrompts = [];
   let pendingChoice = "";
@@ -2664,90 +2665,109 @@
     }
   }
 
-  function ticTacToeWinner(b) {
-    const lines = [
-      [0,1,2],[3,4,5],[6,7,8],
-      [0,3,6],[1,4,7],[2,5,8],
-      [0,4,8],[2,4,6]
-    ];
-    for (const [a,c,d] of lines) {
-      if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a];
+  function ticTacToeWinLength(size) {
+    if (size <= 3) return 3;
+    if (size === 4) return 4;
+    return 5;
+  }
+
+  function ticTacToeWinner(b, size) {
+    size = size || cgTicTacToeSize;
+    const winLen = ticTacToeWinLength(size);
+    const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+    for (let r = 0; r < size; r += 1) {
+      for (let c = 0; c < size; c += 1) {
+        const idx = r * size + c;
+        if (!b[idx]) continue;
+        for (const [dr, dc] of dirs) {
+          const cells = [idx];
+          let ok = true;
+          for (let k = 1; k < winLen; k += 1) {
+            const nr = r + dr * k;
+            const nc = c + dc * k;
+            if (nr < 0 || nr >= size || nc < 0 || nc >= size) { ok = false; break; }
+            const ni = nr * size + nc;
+            if (b[ni] !== b[idx]) { ok = false; break; }
+            cells.push(ni);
+          }
+          if (ok && cells.length === winLen) {
+            return { winner: b[idx], line: cells };
+          }
+        }
+      }
     }
-    if (b.every(function (x) { return x; })) return "draw";
+    if (b.every(function (x) { return x; })) return { winner: "draw", line: null };
     return null;
   }
 
   function renderTicTacToe() {
     const gridEl = document.getElementById("cg-tictactoe-grid");
     if (!gridEl) return;
+    const size = cgTicTacToeSize;
     gridEl.innerHTML = "";
+    gridEl.style.gridTemplateColumns = "repeat(" + size + ", 1fr)";
+    const total = size * size;
+    if (cgTicTacToeBoard.length !== total) {
+      cgTicTacToeBoard = Array(total).fill("");
+    }
     cgTicTacToeBoard.forEach(function (val, i) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "tictactoe-cell" + (val === "X" ? " x" : val === "O" ? " o" : "");
       btn.textContent = val;
       btn.addEventListener("click", function () {
-        if (val || ticTacToeWinner(cgTicTacToeBoard)) return;
+        const res = ticTacToeWinner(cgTicTacToeBoard, size);
+        if (val || (res && res.winner)) return;
         cgTicTacToeBoard[i] = cgTicTacToeTurn;
         cgTicTacToeTurn = cgTicTacToeTurn === "X" ? "O" : "X";
         renderTicTacToe();
       });
       gridEl.appendChild(btn);
     });
-    const status = document.getElementById("cg-tictactoe-status");
-    const w = ticTacToeWinner(cgTicTacToeBoard);
-    // remove previous overlay
+    const res = ticTacToeWinner(cgTicTacToeBoard, size);
+    // overlay line
     const oldOverlay = gridEl.querySelector(".tt-overlay");
     if (oldOverlay) oldOverlay.remove();
-    if (w && w !== "draw") {
-      // find winning line
-      const lines = [
-        [0,1,2],[3,4,5],[6,7,8],
-        [0,3,6],[1,4,7],[2,5,8],
-        [0,4,8],[2,4,6]
-      ];
-      let winLine = null;
-      for (const ln of lines) {
-        const [a,c,d] = ln;
-        if (cgTicTacToeBoard[a] && cgTicTacToeBoard[a] === cgTicTacToeBoard[c] && cgTicTacToeBoard[a] === cgTicTacToeBoard[d]) { winLine = ln; break; }
-      }
-      if (winLine) {
-        const [a,,d] = winLine;
-        const r1 = Math.floor(a/3), c1 = a%3;
-        const r2 = Math.floor(d/3), c2 = d%3;
-        const x1 = (c1 + 0.5) / 3 * 100;
-        const y1 = (r1 + 0.5) / 3 * 100;
-        const x2 = (c2 + 0.5) / 3 * 100;
-        const y2 = (r2 + 0.5) / 3 * 100;
-        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        svg.setAttribute("class", "tt-overlay");
-        svg.setAttribute("viewBox", "0 0 100 100");
-        svg.style.position = "absolute";
-        svg.style.inset = "0";
-        svg.style.width = "100%";
-        svg.style.height = "100%";
-        svg.style.pointerEvents = "none";
-        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        line.setAttribute("x1", String(x1));
-        line.setAttribute("y1", String(y1));
-        line.setAttribute("x2", String(x2));
-        line.setAttribute("y2", String(y2));
-        line.setAttribute("stroke", "#22c55e");
-        line.setAttribute("stroke-width", "6");
-        line.setAttribute("stroke-linecap", "round");
-        svg.appendChild(line);
-        gridEl.appendChild(svg);
-      }
+    if (res && res.winner && res.winner !== "draw" && res.line) {
+      const first = res.line[0];
+      const last = res.line[res.line.length - 1];
+      const r1 = Math.floor(first / size), c1 = first % size;
+      const r2 = Math.floor(last / size), c2 = last % size;
+      const x1 = (c1 + 0.5) / size * 100;
+      const y1 = (r1 + 0.5) / size * 100;
+      const x2 = (c2 + 0.5) / size * 100;
+      const y2 = (r2 + 0.5) / size * 100;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "tt-overlay");
+      svg.setAttribute("viewBox", "0 0 100 100");
+      svg.style.position = "absolute";
+      svg.style.inset = "0";
+      svg.style.width = "100%";
+      svg.style.height = "100%";
+      svg.style.pointerEvents = "none";
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", String(x1));
+      line.setAttribute("y1", String(y1));
+      line.setAttribute("x2", String(x2));
+      line.setAttribute("y2", String(y2));
+      line.setAttribute("stroke", "#22c55e");
+      line.setAttribute("stroke-width", "4");
+      line.setAttribute("stroke-linecap", "round");
+      svg.appendChild(line);
+      gridEl.appendChild(svg);
     }
+    const status = document.getElementById("cg-tictactoe-status");
     if (status) {
-      if (w === "draw") status.textContent = "Draw!";
-      else if (w) status.textContent = w + " wins!";
-      else status.textContent = cgTicTacToeTurn + "'s turn";
+      if (!res) status.textContent = cgTicTacToeTurn + "'s turn";
+      else if (res.winner === "draw") status.textContent = "Draw!";
+      else status.textContent = res.winner + " wins!";
     }
   }
 
-  function newTicTacToe() {
-    cgTicTacToeBoard = Array(9).fill("");
+  function newTicTacToe(size) {
+    if (size) cgTicTacToeSize = Number(size);
+    const total = cgTicTacToeSize * cgTicTacToeSize;
+    cgTicTacToeBoard = Array(total).fill("");
     cgTicTacToeTurn = "X";
     renderTicTacToe();
   }
@@ -3164,6 +3184,8 @@
     if (modeSel) modeSel.addEventListener("change", newCrosswordPuzzle);
     const ttReset = document.getElementById("cg-tictactoe-reset");
     if (ttReset) ttReset.addEventListener("click", newTicTacToe);
+    const ttSize = document.getElementById("cg-tictactoe-size");
+    if (ttSize) ttSize.addEventListener("change", function () { newTicTacToe(ttSize.value); });
   })();
 
   (function wireSudoku() {
