@@ -2327,7 +2327,185 @@
       },
     ],
   };
-  const GUARDIAN_PUZZLE = {
+  const GUARDIAN_PUZZLE_17650 = {
+    size: 13,
+    grid: ["D", "I", "S", "O", "W", "N", "#", "S", "T", "A", "T", "U", "S", "I", "#", "O", "#", "I", "#", "T", "#", "H", "#", "R", "#", "P", "V", "I", "N", "T", "N", "E", "R", "#", "R", "H", "I", "N", "O", "E", "#", "A", "#", "E", "#", "A", "#", "U", "#", "N", "#", "O", "S", "C", "R", "U", "B", "#", "G", "I", "M", "M", "I", "C", "K", "T", "#", "#", "#", "A", "#", "E", "#", "#", "#", "T", "#", "Y", "#", "P", "T", "E", "R", "O", "D", "A", "C", "T", "Y", "L", "#", "S", "#", "A", "#", "#", "#", "I", "#", "H", "#", "#", "#", "G", "W", "E", "L", "F", "A", "R", "E", "#", "E", "I", "D", "E", "R", "I", "#", "L", "#", "L", "#", "N", "#", "R", "#", "E", "#", "O", "T", "A", "B", "O", "O", "#", "N", "O", "V", "E", "L", "T", "Y", "C", "#", "O", "#", "H", "#", "E", "#", "I", "#", "T", "#", "N", "H", "E", "Y", "D", "A", "Y", "#", "C", "L", "E", "A", "V", "E"],
+    clues: {
+      across: [
+        { num: 1, text: "Wash one\u2019s hands of (6)", cells: [0, 1, 2, 3, 4, 5] },
+        { num: 4, text: "Distinction (6)", cells: [7, 8, 9, 10, 11, 12] },
+        { num: 9, text: "Merlot merchant? (7)", cells: [26, 27, 28, 29, 30, 31, 32] },
+        { num: 10, text: "Black or white charger? (5)", cells: [34, 35, 36, 37, 38] },
+        { num: 11, text: "Erase (5)", cells: [52, 53, 54, 55, 56] },
+        { num: 12, text: "Stunt (7)", cells: [58, 59, 60, 61, 62, 63, 64] },
+        { num: 13, text: "Prehistoric winger? (11)", cells: [79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89] },
+        { num: 18, text: "Benefit (7)", cells: [104, 105, 106, 107, 108, 109, 110] },
+        { num: 20, text: "Duck (5)", cells: [112, 113, 114, 115, 116] },
+        { num: 22, text: "Verboten (5)", cells: [130, 131, 132, 133, 134] },
+        { num: 23, text: "Uniqueness \u2013 kind of song (7)", cells: [136, 137, 138, 139, 140, 141, 142] },
+        { num: 24, text: "Prime (6)", cells: [156, 157, 158, 159, 160, 161] },
+        { num: 25, text: "Sever \u2013 stick (6)", cells: [163, 164, 165, 166, 167, 168] },
+      ],
+      down: [
+        { num: 1, text: "Strip (6)", cells: [0, 13, 26, 39, 52, 65] },
+        { num: 2, text: "Presence detection \u2013 roans (anag) (5)", cells: [2, 15, 28, 41, 54] },
+        { num: 3, text: "Merlot server? (4,3)", cells: [4, 17, 30, 43, 56, 69, 82] },
+        { num: 5, text: "Buzz (5)", cells: [8, 21, 34, 47, 60] },
+        { num: 6, text: "(Holy) threesome (7)", cells: [10, 23, 36, 49, 62, 75, 88] },
+        { num: 7, text: "Uncanny (6)", cells: [12, 25, 38, 51, 64, 77] },
+        { num: 8, text: "Female actor (11)", cells: [19, 32, 45, 58, 71, 84, 97, 110, 123, 136, 149] },
+        { num: 14, text: "Furniture item \u2013 lofty lad? (7)", cells: [80, 93, 106, 119, 132, 145, 158] },
+        { num: 15, text: "Herb leaves with anise taste (7)", cells: [86, 99, 112, 125, 138, 151, 164] },
+        { num: 16, text: "On-off device (6)", cells: [91, 104, 117, 130, 143, 156] },
+        { num: 17, text: "Coastline projection (6)", cells: [103, 116, 129, 142, 155, 168] },
+        { num: 19, text: "Hawaiian best wishes (5)", cells: [108, 121, 134, 147, 160] },
+        { num: 21, text: "Fourth Greek letter (5)", cells: [114, 127, 140, 153, 166] },
+      ],
+    },
+  };
+  const GUARDIAN_PUZZLE_17651 = {
+    size: 13,
+    grid: ["#", "B", "R", "I", "N", "K", "M", "A", "N", "S", "H", "I", "P", "H", "#", "E", "#", "U", "#", "I", "#", "E", "#", "O", "#", "A", "O", "F", "F", "A", "L", "#", "N", "E", "W", "T", "O", "W", "N", "R", "#", "U", "#", "L", "#", "N", "#", "D", "#", "H", "#", "T", "N", "O", "S", "H", "#", "H", "O", "M", "E", "M", "A", "D", "E", "O", "#", "A", "#", "S", "#", "W", "#", "L", "#", "#", "#", "C", "F", "A", "L", "L", "O", "W", "#", "W", "H", "O", "O", "S", "H", "A", "#", "#", "#", "M", "#", "B", "#", "I", "#", "C", "#", "N", "F", "I", "R", "E", "B", "A", "L", "L", "#", "Y", "E", "T", "I", "R", "#", "E", "#", "R", "#", "O", "#", "A", "#", "A", "#", "C", "I", "N", "F", "L", "E", "C", "T", "#", "L", "I", "N", "G", "O", "C", "#", "I", "#", "R", "#", "C", "#", "M", "#", "I", "#", "N", "A", "S", "T", "R", "O", "P", "H", "Y", "S", "I", "C", "S", "#"],
+    clues: {
+      across: [
+        { num: 1, text: "Tightrope-walking policy? (12)", cells: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
+        { num: 9, text: "Entrails (5)", cells: [26, 27, 28, 29, 30] },
+        { num: 10, text: "Post-war urban creation? (3,4)", cells: [32, 33, 34, 35, 36, 37, 38] },
+        { num: 11, text: "Food (4)", cells: [52, 53, 54, 55] },
+        { num: 12, text: "Not shop-bought (eg food) (4-4)", cells: [57, 58, 59, 60, 61, 62, 63, 64] },
+        { num: 14, text: "As land without crops (6)", cells: [78, 79, 80, 81, 82, 83] },
+        { num: 15, text: "Flow rapidly (6)", cells: [85, 86, 87, 88, 89, 90] },
+        { num: 18, text: "Live wire (8)", cells: [104, 105, 106, 107, 108, 109, 110, 111] },
+        { num: 20, text: "Sasquatch kin? (4)", cells: [113, 114, 115, 116] },
+        { num: 22, text: "Attune \u2013 bend \u2013 turn course (7)", cells: [130, 131, 132, 133, 134, 135, 136] },
+        { num: 23, text: "Jargon (5)", cells: [138, 139, 140, 141, 142] },
+        { num: 24, text: "Science concerned with celestial observation (12)", cells: [156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167] },
+      ],
+      down: [
+        { num: 2, text: "A snubbing (7)", cells: [2, 15, 28, 41, 54, 67, 80] },
+        { num: 3, text: "With non-existent value (4)", cells: [4, 17, 30, 43] },
+        { num: 4, text: "Tiny swimmer (6)", cells: [6, 19, 32, 45, 58, 71] },
+        { num: 5, text: "Indian metropolis (3,5)", cells: [8, 21, 34, 47, 60, 73, 86, 99] },
+        { num: 6, text: "Fuss (3-2)", cells: [10, 23, 36, 49, 62] },
+        { num: 7, text: "Removal van \u2013 innocent chap (anag) (12)", cells: [12, 25, 38, 51, 64, 77, 90, 103, 116, 129, 142, 155] },
+        { num: 8, text: "East-facing part of continent (4,2,6)", cells: [13, 26, 39, 52, 65, 78, 91, 104, 117, 130, 143, 156] },
+        { num: 13, text: "Wide headgear (8)", cells: [69, 82, 95, 108, 121, 134, 147, 160] },
+        { num: 16, text: "Of Arctic or Antarctic waters? (7)", cells: [88, 101, 114, 127, 140, 153, 166] },
+        { num: 17, text: "Smudge \u2013 ink ___ (6)", cells: [97, 110, 123, 136, 149, 162] },
+        { num: 19, text: "Patch up (5)", cells: [106, 119, 132, 145, 158] },
+        { num: 21, text: "Donation (4)", cells: [125, 138, 151, 164] },
+      ],
+    },
+  };
+  const GUARDIAN_PUZZLE_17652 = {
+    size: 13,
+    grid: ["F", "L", "Y", "I", "N", "G", "T", "R", "A", "P", "E", "Z", "E", "I", "#", "E", "#", "O", "#", "I", "#", "C", "#", "L", "#", "L", "G", "E", "L", "#", "R", "E", "C", "O", "N", "V", "E", "N", "E", "H", "#", "L", "#", "M", "#", "K", "#", "E", "#", "C", "#", "C", "T", "W", "O", "F", "A", "C", "E", "D", "#", "A", "T", "I", "T", "#", "#", "W", "#", "L", "#", "R", "#", "V", "#", "R", "#", "O", "W", "A", "F", "F", "L", "E", "#", "J", "U", "N", "I", "O", "R", "O", "#", "I", "#", "Y", "#", "R", "#", "V", "#", "C", "#", "#", "M", "A", "N", "X", "#", "R", "E", "B", "U", "F", "F", "E", "D", "B", "#", "T", "#", "E", "#", "G", "#", "Z", "#", "E", "#", "O", "A", "Q", "U", "A", "P", "L", "A", "N", "E", "#", "N", "E", "W", "T", "#", "N", "#", "E", "#", "I", "#", "L", "#", "C", "#", "N", "S", "P", "A", "C", "E", "I", "N", "V", "A", "D", "E", "R", "S"],
+    clues: {
+      across: [
+        { num: 1, text: "Big-top swinger? (6,7)", cells: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
+        { num: 8, text: "Come together (3)", cells: [26, 27, 28] },
+        { num: 9, text: "Come together again (9)", cells: [30, 31, 32, 33, 34, 35, 36, 37, 38] },
+        { num: 10, text: "As Janus? (3-5)", cells: [52, 53, 54, 55, 56, 57, 58, 59] },
+        { num: 11, text: "Active (2,2)", cells: [61, 62, 63, 64] },
+        { num: 13, text: "Blabber (6)", cells: [78, 79, 80, 81, 82, 83] },
+        { num: 14, text: "Young(ster) (6)", cells: [85, 86, 87, 88, 89, 90] },
+        { num: 16, text: "Cat breed (4)", cells: [104, 105, 106, 107] },
+        { num: 17, text: "Knocked back (8)", cells: [109, 110, 111, 112, 113, 114, 115, 116] },
+        { num: 20, text: "Steer (car) over puddle with little traction (9)", cells: [130, 131, 132, 133, 134, 135, 136, 137, 138] },
+        { num: 21, text: "Just hatched? (3)", cells: [140, 141, 142] },
+        { num: 22, text: "1980s zapping game (5,8)", cells: [156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168] },
+      ],
+      down: [
+        { num: 1, text: "Donnybrook (5)", cells: [0, 13, 26, 39, 52] },
+        { num: 2, text: "Tropical fish (9,4)", cells: [2, 15, 28, 41, 54, 67, 80, 93, 106, 119, 132, 145, 158] },
+        { num: 3, text: "By and large (8)", cells: [4, 17, 30, 43, 56, 69, 82, 95] },
+        { num: 4, text: "Heart (6)", cells: [6, 19, 32, 45, 58, 71] },
+        { num: 5, text: "Spots (4)", cells: [8, 21, 34, 47] },
+        { num: 6, text: "Charged barrier (8,5)", cells: [10, 23, 36, 49, 62, 75, 88, 101, 114, 127, 140, 153, 166] },
+        { num: 7, text: "Voter (7)", cells: [12, 25, 38, 51, 64, 77, 90] },
+        { num: 12, text: "Buzzing instrument (8)", cells: [73, 86, 99, 112, 125, 138, 151, 164] },
+        { num: 13, text: "Marsupials (7)", cells: [78, 91, 104, 117, 130, 143, 156] },
+        { num: 15, text: "Once more acquire \u2013 regina (anag) (6)", cells: [97, 110, 123, 136, 149, 162] },
+        { num: 18, text: "Uplands (going the other way?) (5)", cells: [116, 129, 142, 155, 168] },
+        { num: 19, text: "Sword type (4)", cells: [121, 134, 147, 160] },
+      ],
+    },
+  };
+  const GUARDIAN_PUZZLE_17653 = {
+    size: 13,
+    grid: ["U", "N", "I", "O", "N", "J", "A", "C", "K", "#", "P", "#", "J", "#", "O", "#", "O", "#", "O", "#", "O", "#", "M", "O", "J", "O", "P", "O", "P", "P", "Y", "C", "O", "C", "K", "#", "W", "#", "B", "#", "K", "#", "S", "#", "K", "#", "K", "#", "I", "D", "E", "S", "S", "#", "B", "#", "B", "E", "L", "L", "E", "#", "E", "#", "W", "M", "A", "I", "N", "L", "Y", "#", "E", "M", "B", "R", "Y", "O", "A", "#", "L", "#", "E", "#", "#", "#", "O", "#", "K", "#", "R", "R", "E", "L", "I", "E", "F", "#", "S", "T", "R", "E", "E", "T", "T", "#", "A", "#", "P", "I", "X", "I", "E", "#", "G", "#", "H", "C", "U", "B", "A", "#", "R", "#", "Z", "#", "O", "#", "A", "#", "A", "#", "O", "#", "M", "E", "Z", "Z", "A", "N", "I", "N", "E", "R", "I", "N", "K", "#", "U", "#", "L", "#", "U", "#", "T", "#", "D", "#", "G", "#", "S", "P", "E", "E", "D", "S", "T", "E", "R"],
+    clues: {
+      across: [
+        { num: 1, text: "UK standard \u2013 commonly \u2013 nautically? (5,4)", cells: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+        { num: 8, text: "Personal charm (4)", cells: [22, 23, 24, 25] },
+        { num: 9, text: "Hokum (9)", cells: [26, 27, 28, 29, 30, 31, 32, 33, 34] },
+        { num: 10, text: "March time? (4)", cells: [48, 49, 50, 51] },
+        { num: 13, text: "Beauty (5)", cells: [56, 57, 58, 59, 60] },
+        { num: 15, text: "On the whole (6)", cells: [65, 66, 67, 68, 69, 70] },
+        { num: 16, text: "Unborn or unhatched offspring (6)", cells: [72, 73, 74, 75, 76, 77] },
+        { num: 17, text: "Load off one\u2019s mind (6)", cells: [91, 92, 93, 94, 95, 96] },
+        { num: 19, text: "Easy ___ \u2013 setter (anag) (6)", cells: [98, 99, 100, 101, 102, 103] },
+        { num: 20, text: "Mythical being (5)", cells: [108, 109, 110, 111, 112] },
+        { num: 21, text: "Largest Caribbean island (4)", cells: [117, 118, 119, 120] },
+        { num: 24, text: "Level of building (9)", cells: [134, 135, 136, 137, 138, 139, 140, 141, 142] },
+        { num: 25, text: "Icy surface (4)", cells: [143, 144, 145, 146] },
+        { num: 26, text: "Sports car (9)", cells: [160, 161, 162, 163, 164, 165, 166, 167, 168] },
+      ],
+      down: [
+        { num: 2, text: "Recess (4)", cells: [1, 14, 27, 40] },
+        { num: 3, text: "Butterfingers\u2019 announcement (4)", cells: [3, 16, 29, 42] },
+        { num: 4, text: "Two legs on four legs? (6)", cells: [5, 18, 31, 44, 57, 70] },
+        { num: 5, text: "Bivalve (6)", cells: [7, 20, 33, 46, 59, 72] },
+        { num: 6, text: "Potential source or scene of violence, disaster, etc (6,3)", cells: [10, 23, 36, 49, 62, 75, 88, 101, 114] },
+        { num: 7, text: "Inflexible rule follower (9)", cells: [12, 25, 38, 51, 64, 77, 90, 103, 116] },
+        { num: 11, text: "Plastic for shopping? (5,4)", cells: [52, 65, 78, 91, 104, 117, 130, 143, 156] },
+        { num: 12, text: "Stagnant pool or backwater (9)", cells: [54, 67, 80, 93, 106, 119, 132, 145, 158] },
+        { num: 13, text: "Sound of electrical device (5)", cells: [56, 69, 82, 95, 108] },
+        { num: 14, text: "Dramatise events or feelings (5)", cells: [60, 73, 86, 99, 112] },
+        { num: 18, text: "Motivate \u2013 mountaintop conflagration? (4,2)", cells: [96, 109, 122, 135, 148, 161] },
+        { num: 19, text: "Spit when cooking (6)", cells: [98, 111, 124, 137, 150, 163] },
+        { num: 22, text: "Burden (of proof) (4)", cells: [126, 139, 152, 165] },
+        { num: 23, text: "Cost of a hand? \u2013 neat (anag) (4)", cells: [128, 141, 154, 167] },
+      ],
+    },
+  };
+  const GUARDIAN_PUZZLE_17654 = {
+    size: 13,
+    grid: ["C", "O", "W", "S", "L", "I", "P", "#", "R", "#", "C", "#", "T", "A", "#", "U", "#", "A", "#", "R", "E", "A", "L", "I", "T", "Y", "P", "E", "R", "F", "U", "M", "E", "#", "Y", "#", "N", "#", "R", "O", "#", "S", "#", "N", "#", "C", "H", "O", "L", "E", "R", "A", "N", "O", "T", "E", "D", "#", "I", "#", "F", "#", "M", "#", "N", "#", "K", "#", "#", "R", "E", "S", "I", "S", "T", "A", "N", "T", "#", "R", "#", "#", "Y", "#", "#", "#", "U", "#", "#", "I", "#", "W", "A", "S", "H", "B", "A", "S", "I", "N", "#", "#", "N", "#", "A", "#", "L", "#", "A", "#", "I", "#", "S", "H", "R", "E", "W", "S", "P", "O", "U", "S", "A", "L", "#", "H", "#", "E", "#", "I", "H", "#", "P", "#", "K", "#", "E", "D", "I", "T", "I", "O", "N", "U", "M", "P", "T", "E", "E", "N", "#", "N", "#", "G", "#", "C", "P", "#", "Y", "#", "T", "#", "T", "W", "E", "E", "N", "I", "E"],
+    clues: {
+      across: [
+        { num: 1, text: "Yellow flower (7)", cells: [0, 1, 2, 3, 4, 5, 6] },
+        { num: 8, text: "Truth? (7)", cells: [19, 20, 21, 22, 23, 24, 25] },
+        { num: 9, text: "Eau de Cologne? (7)", cells: [26, 27, 28, 29, 30, 31, 32] },
+        { num: 10, text: "Disease caught from contaminated water etc (7)", cells: [45, 46, 47, 48, 49, 50, 51] },
+        { num: 11, text: "Respected (5)", cells: [52, 53, 54, 55, 56] },
+        { num: 13, text: "Not keen \u2013 star inset (anag) (9)", cells: [69, 70, 71, 72, 73, 74, 75, 76, 77] },
+        { num: 15, text: "Ablutions bowl (9)", cells: [91, 92, 93, 94, 95, 96, 97, 98, 99] },
+        { num: 18, text: "Mouselike mammal (5)", cells: [112, 113, 114, 115, 116] },
+        { num: 21, text: "Conjugal (7)", cells: [117, 118, 119, 120, 121, 122, 123] },
+        { num: 22, text: "Version (7)", cells: [136, 137, 138, 139, 140, 141, 142] },
+        { num: 23, text: "Incalculable (7)", cells: [143, 144, 145, 146, 147, 148, 149] },
+        { num: 24, text: "Twelve-year-old? (7)", cells: [162, 163, 164, 165, 166, 167, 168] },
+      ],
+      down: [
+        { num: 1, text: "Castrated fowl (5)", cells: [0, 13, 26, 39, 52] },
+        { num: 2, text: "Austrian banger? (5)", cells: [2, 15, 28, 41, 54] },
+        { num: 3, text: "Where dirty linen dropped? (7,6)", cells: [4, 17, 30, 43, 56, 69, 82, 95, 108, 121, 134, 147, 160] },
+        { num: 4, text: "Conspectus \u2013 cripes (anag) (6)", cells: [6, 19, 32, 45, 58, 71] },
+        { num: 5, text: "Person bringing comfort (who\u2019s beaming?) (3,2,8)", cells: [8, 21, 34, 47, 60, 73, 86, 99, 112, 125, 138, 151, 164] },
+        { num: 6, text: "Flicks (6)", cells: [10, 23, 36, 49, 62, 75] },
+        { num: 7, text: "Absolute ruler (6)", cells: [12, 25, 38, 51, 64, 77] },
+        { num: 12, text: "Gumbo (4)", cells: [53, 66, 79, 92] },
+        { num: 14, text: "Three threes (4)", cells: [76, 89, 102, 115] },
+        { num: 15, text: "Do kitchen chore (4,2)", cells: [91, 104, 117, 130, 143, 156] },
+        { num: 16, text: "Careless (6)", cells: [93, 106, 119, 132, 145, 158] },
+        { num: 17, text: "Unforthcoming (6)", cells: [97, 110, 123, 136, 149, 162] },
+        { num: 19, text: "Rule (5)", cells: [114, 127, 140, 153, 166] },
+        { num: 20, text: "Flinch (5)", cells: [116, 129, 142, 155, 168] },
+      ],
+    },
+  };
+  const GUARDIAN_PUZZLE_17655 = {
     size: 13,
     grid: ["#", "B", "L", "A", "C", "K", "P", "E", "P", "P", "E", "R", "#", "S", "#", "I", "#", "A", "#", "O", "#", "R", "#", "T", "#", "S", "H", "Y", "P", "E", "R", "B", "O", "L", "E", "#", "H", "O", "E", "U", "#", "#", "#", "R", "#", "D", "#", "S", "#", "I", "#", "E", "T", "A", "T", "T", "Y", "#", "L", "I", "S", "S", "O", "M", "E", "T", "#", "U", "#", "O", "#", "E", "#", "#", "#", "P", "#", "Y", "L", "A", "R", "Y", "N", "X", "#", "A", "C", "T", "I", "V", "E", "E", "#", "B", "#", "#", "#", "B", "#", "A", "#", "A", "#", "T", "C", "H", "O", "W", "D", "E", "R", "#", "M", "A", "N", "G", "O", "O", "#", "P", "#", "E", "#", "E", "#", "P", "#", "#", "#", "E", "C", "U", "R", "#", "B", "E", "E", "R", "B", "E", "L", "L", "Y", "K", "#", "O", "#", "I", "#", "Z", "#", "E", "#", "A", "#", "E", "#", "S", "P", "O", "T", "T", "E", "D", "D", "I", "C", "K", "#"],
     clues: {
@@ -2361,12 +2539,46 @@
       ],
     },
   };
+  const GUARDIAN_PUZZLE_17656 = {
+    size: 13,
+    grid: ["S", "Q", "U", "A", "R", "E", "B", "A", "S", "H", "I", "N", "G", "#", "U", "#", "I", "#", "A", "#", "U", "#", "A", "#", "O", "#", "Z", "E", "R", "O", "#", "S", "U", "D", "A", "N", "E", "S", "E", "#", "E", "#", "L", "#", "T", "#", "I", "#", "G", "#", "E", "#", "E", "N", "G", "I", "N", "E", "R", "O", "O", "M", "#", "#", "#", "#", "B", "#", "#", "#", "R", "#", "#", "#", "A", "#", "V", "#", "D", "E", "A", "C", "O", "N", "#", "B", "A", "N", "G", "E", "R", "#", "E", "#", "U", "#", "#", "#", "L", "#", "#", "#", "R", "#", "#", "#", "#", "P", "R", "I", "S", "O", "N", "C", "A", "M", "P", "#", "J", "#", "T", "#", "C", "#", "W", "#", "O", "#", "O", "#", "F", "I", "L", "I", "P", "I", "N", "O", "#", "R", "O", "U", "X", "#", "V", "#", "E", "#", "L", "#", "U", "#", "G", "#", "T", "#", "R", "E", "D", "S", "K", "Y", "A", "T", "N", "I", "G", "H", "T"],
+    clues: {
+      across: [
+        { num: 1, text: "Parade-ground activity (6-7)", cells: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
+        { num: 8, text: "Not even one (4)", cells: [26, 27, 28, 29] },
+        { num: 9, text: "From Northeast Africa (8)", cells: [31, 32, 33, 34, 35, 36, 37, 38] },
+        { num: 10, text: "Source of power (6,4)", cells: [52, 53, 54, 55, 56, 57, 58, 59, 60, 61] },
+        { num: 12, text: "Ordained Christian minister (6)", cells: [78, 79, 80, 81, 82, 83] },
+        { num: 14, text: "Chipolata, eg (6)", cells: [85, 86, 87, 88, 89, 90] },
+        { num: 15, text: "Stalag? (6,4)", cells: [107, 108, 109, 110, 111, 112, 113, 114, 115, 116] },
+        { num: 19, text: "Male Manila native (8)", cells: [130, 131, 132, 133, 134, 135, 136, 137] },
+        { num: 20, text: "Sauce thickener (4)", cells: [139, 140, 141, 142] },
+        { num: 21, text: "Delightful scene for shepherds? (3,3,2,5)", cells: [156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168] },
+      ],
+      down: [
+        { num: 2, text: "Colony chief? (5,3)", cells: [1, 14, 27, 40, 53, 66, 79, 92] },
+        { num: 3, text: "Garlicky sauce (5)", cells: [3, 16, 29, 42, 55] },
+        { num: 4, text: "On the right of a map? \u2013 nearest (anag) (7)", cells: [5, 18, 31, 44, 57, 70, 83] },
+        { num: 5, text: "Sound (5)", cells: [7, 20, 33, 46, 59] },
+        { num: 6, text: "Word-guessing game (7)", cells: [9, 22, 35, 48, 61, 74, 87] },
+        { num: 7, text: "Conk (4)", cells: [11, 24, 37, 50] },
+        { num: 11, text: "It, say (8)", cells: [76, 89, 102, 115, 128, 141, 154, 167] },
+        { num: 13, text: "Knockout fixtures (3,4)", cells: [81, 94, 107, 120, 133, 146, 159] },
+        { num: 14, text: "Huge feast (4-3)", cells: [85, 98, 111, 124, 137, 150, 163] },
+        { num: 16, text: "In frosty manner (5)", cells: [109, 122, 135, 148, 161] },
+        { num: 17, text: "Welsh dog? (5)", cells: [113, 126, 139, 152, 165] },
+        { num: 18, text: "Jazz or swing music \u2013 Harlem jargon? (4)", cells: [118, 131, 144, 157] },
+      ],
+    },
+  };
+  const GUARDIAN_PUZZLES = [GUARDIAN_PUZZLE_17650, GUARDIAN_PUZZLE_17651, GUARDIAN_PUZZLE_17652, GUARDIAN_PUZZLE_17653, GUARDIAN_PUZZLE_17654, GUARDIAN_PUZZLE_17655, GUARDIAN_PUZZLE_17656];
 
   function newCrosswordPuzzle() {
     const modeSel = document.getElementById("cg-crossword-mode");
     const mode = modeSel ? modeSel.value : "movies";
     if (mode === "guardian") {
-      cgCrosswordPuzzle = GUARDIAN_PUZZLE;
+      const gi = Math.floor(Math.random() * GUARDIAN_PUZZLES.length);
+      cgCrosswordPuzzle = GUARDIAN_PUZZLES[gi];
     } else {
       const list = CW_PUZZLES[mode] || CW_PUZZLES.movies;
       const idx = Math.floor(Math.random() * list.length);
