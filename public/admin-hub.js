@@ -2573,6 +2573,10 @@
   };
   const GUARDIAN_PUZZLES = [GUARDIAN_PUZZLE_17650, GUARDIAN_PUZZLE_17651, GUARDIAN_PUZZLE_17652, GUARDIAN_PUZZLE_17653, GUARDIAN_PUZZLE_17654, GUARDIAN_PUZZLE_17655, GUARDIAN_PUZZLE_17656];
 
+  // Make every mode use the big Guardian-style 13x13 puzzles
+  for (const m of Object.keys(CW_PUZZLES)) {
+    CW_PUZZLES[m] = GUARDIAN_PUZZLES;
+  }
   function newCrosswordPuzzle() {
     const modeSel = document.getElementById("cg-crossword-mode");
     const mode = modeSel ? modeSel.value : "movies";
