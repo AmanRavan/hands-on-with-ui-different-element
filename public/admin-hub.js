@@ -3081,6 +3081,13 @@
   }
 
   function renderCouplePrompt() {
+    if (activeGame && activeGame.mode === "daily") {
+      const games = (window.COUPLE_GAMES || []).filter(function (g) { return g.mode !== "daily"; });
+      if (games.length) {
+        const day = Math.floor(Date.now() / 86400000);
+        activeGame = games[day % games.length];
+      }
+    }
     const p = cgPrompts[cgIndex];
     const art = artFor(activeGame);
     const hero = document.getElementById("cg-hero");

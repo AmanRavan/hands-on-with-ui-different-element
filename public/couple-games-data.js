@@ -3070,6 +3070,15 @@ window.COUPLE_GAMES = window.COUPLE_GAMES.concat([
     tip: "Tap a cell to place X or O.",
     prompts: [{ q: "Tic Tac Toe", level: "easy" }],
   },
+  {
+    id: "daily",
+    kicker: "Challenge",
+    title: "Daily Challenge",
+    desc: "A new game every day, deterministic by date.",
+    mode: "daily",
+    tip: "Tap to play today's challenge.",
+    prompts: [{ q: "Daily challenge", level: "medium" }],
+  },
 ]);
 
 /* Knock knock · 1000 (tap rhythm) */
@@ -3095,7 +3104,7 @@ window.COUPLE_GAMES = window.COUPLE_GAMES.concat([
 
 /* Tap-only catalog: drop every game that needs typing. */
 (function () {
-  const TAP = { yesno: 1, never: 1, mostlikely: 1, rather: 1, knock: 1, charades: 1, firsttime: 1, sudoku: 1, crossword: 1, tictactoe: 1 };
+  const TAP = { yesno: 1, never: 1, mostlikely: 1, rather: 1, knock: 1, charades: 1, firsttime: 1, sudoku: 1, crossword: 1, tictactoe: 1, daily: 1 };
   window.COUPLE_GAMES = window.COUPLE_GAMES.filter(function (g) {
     return !!TAP[g.mode];
   });

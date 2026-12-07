@@ -1,0 +1,9 @@
+{
+  "name": "Couple Games",
+  "short_name": "CoupleGames",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#6366f1",
+  "icons": []
+}
