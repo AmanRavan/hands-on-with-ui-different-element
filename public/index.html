@@ -1999,6 +1999,29 @@
 
     .admin-close:hover { color: var(--ink); }
 
+    #admin-dash {
+      background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(236,72,153,0.12));
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 1rem;
+      box-shadow: 0 20px 40px rgba(99,102,241,0.18);
+      animation: adminFadeIn 0.45s ease;
+    }
+    @keyframes adminFadeIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .admin-sheet {
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(8px);
+      border-radius: 1rem;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .admin-sheet:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(0,0,0,0.12); }
+    .admin-btn { transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease; }
+    .admin-btn:hover { transform: translateY(-2px) scale(1.03); filter: brightness(1.08); box-shadow: 0 8px 18px rgba(99,102,241,0.25); }
+
     .admin-err {
       color: #a33b4a;
       font-size: 0.88rem;
@@ -3766,10 +3789,10 @@
 
     })();
   </script>
-  <script src="/knock-jokes.js?v=43"></script>
-  <script src="/couple-games-data.js?v=43"></script>
-  <script src="/game-visuals.js?v=43"></script>
-  <script src="/admin-hub.js?v=43"></script>
+  <script src="/knock-jokes.js?v=44"></script>
+  <script src="/couple-games-data.js?v=44"></script>
+  <script src="/game-visuals.js?v=44"></script>
+  <script src="/admin-hub.js?v=44"></script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js");}</script>
 </body>
 </html>
