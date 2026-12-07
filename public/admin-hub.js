@@ -48,6 +48,8 @@
   let cgCrosswordPuzzle = null;
   let cgCrosswordGrid = [];
   let cgCrosswordSelected = -1;
+  let cgTicTacToeBoard = Array(9).fill("");
+  let cgTicTacToeTurn = "X";
   let cgAnswers = [];
   let cgPrompts = [];
   let pendingChoice = "";
@@ -206,7 +208,8 @@
       g.mode === "charades" ||
       g.mode === "firsttime" ||
       g.mode === "sudoku" ||
-      g.mode === "crossword"
+      g.mode === "crossword" ||
+      g.mode === "tictactoe"
     );
   }
 
@@ -2661,6 +2664,51 @@
     }
   }
 
+  function ticTacToeWinner(b) {
+    const lines = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+    for (const [a,c,d] of lines) {
+      if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a];
+    }
+    if (b.every(function (x) { return x; })) return "draw";
+    return null;
+  }
+
+  function renderTicTacToe() {
+    const gridEl = document.getElementById("cg-tictactoe-grid");
+    if (!gridEl) return;
+    gridEl.innerHTML = "";
+    cgTicTacToeBoard.forEach(function (val, i) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tictactoe-cell" + (val === "X" ? " x" : val === "O" ? " o" : "");
+      btn.textContent = val;
+      btn.addEventListener("click", function () {
+        if (val || ticTacToeWinner(cgTicTacToeBoard)) return;
+        cgTicTacToeBoard[i] = cgTicTacToeTurn;
+        cgTicTacToeTurn = cgTicTacToeTurn === "X" ? "O" : "X";
+        renderTicTacToe();
+      });
+      gridEl.appendChild(btn);
+    });
+    const status = document.getElementById("cg-tictactoe-status");
+    const w = ticTacToeWinner(cgTicTacToeBoard);
+    if (status) {
+      if (w === "draw") status.textContent = "Draw!";
+      else if (w) status.textContent = w + " wins!";
+      else status.textContent = cgTicTacToeTurn + "'s turn";
+    }
+  }
+
+  function newTicTacToe() {
+    cgTicTacToeBoard = Array(9).fill("");
+    cgTicTacToeTurn = "X";
+    renderTicTacToe();
+  }
+
   function checkCrossword() {
     const gridEl = document.getElementById("cg-crossword-grid");
     if (!gridEl || !cgCrosswordPuzzle) return;
@@ -2720,6 +2768,8 @@
     const charadesWrap = document.getElementById("cg-charades-wrap");
     const charadesPoster = document.getElementById("cg-charades-poster");
     const sudokuWrap = document.getElementById("cg-sudoku-wrap");
+    const crosswordWrap = document.getElementById("cg-crossword-wrap");
+    const tictactoeWrap = document.getElementById("cg-tictactoe-wrap");
     pendingChoice = "";
     choice.innerHTML = "";
     choice.classList.add("admin-hidden");
@@ -2730,6 +2780,8 @@
     if (charadesWrap) charadesWrap.classList.add("admin-hidden");
     if (charadesPoster) charadesPoster.classList.add("admin-hidden");
     if (sudokuWrap) sudokuWrap.classList.add("admin-hidden");
+    if (crosswordWrap) crosswordWrap.classList.add("admin-hidden");
+    if (tictactoeWrap) tictactoeWrap.classList.add("admin-hidden");
     answer.value = "";
     extra.value = "";
 
@@ -2826,6 +2878,13 @@
       const cwWrap = document.getElementById("cg-crossword-wrap");
       if (cwWrap) cwWrap.classList.remove("admin-hidden");
       newCrosswordPuzzle();
+    } else if (mode === "tictactoe") {
+      answer.classList.add("admin-hidden");
+      saveBtn.classList.add("admin-hidden");
+      choice.classList.add("admin-hidden");
+      const ttWrap = document.getElementById("cg-tictactoe-wrap");
+      if (ttWrap) ttWrap.classList.remove("admin-hidden");
+      newTicTacToe();
     }
 
     choice.querySelectorAll("[data-knock]").forEach(function (btn) {
@@ -3060,6 +3119,8 @@
     if (newBtn) newBtn.addEventListener("click", newCrosswordPuzzle);
     const modeSel = document.getElementById("cg-crossword-mode");
     if (modeSel) modeSel.addEventListener("change", newCrosswordPuzzle);
+    const ttReset = document.getElementById("cg-tictactoe-reset");
+    if (ttReset) ttReset.addEventListener("click", newTicTacToe);
   })();
 
   (function wireSudoku() {

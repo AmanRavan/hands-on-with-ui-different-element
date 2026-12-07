@@ -1341,6 +1341,34 @@
       font-family: "Outfit", sans-serif;
     }
 
+    .tictactoe-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      width: min(320px, 100%);
+      margin: 0 auto 1rem;
+    }
+    .tictactoe-cell {
+      aspect-ratio: 1 / 1;
+      display: grid;
+      place-items: center;
+      font-family: "Fraunces", serif;
+      font-size: 2.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #6366f1, #ec4899);
+      color: #fff;
+      border: none;
+      border-radius: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      box-shadow: 0 8px 20px rgba(99,102,241,0.25);
+    }
+    .tictactoe-cell:hover {
+      transform: scale(1.05);
+      filter: brightness(1.1);
+    }
+    .tictactoe-cell.x { background: linear-gradient(135deg, #3b82f6, #22d3ee); }
+    .tictactoe-cell.o { background: linear-gradient(135deg, #f43f5e, #fb923c); }
     .crossword-clues {
       width: min(92vw, 640px);
       margin: 0 auto 0.75rem;
@@ -2473,6 +2501,13 @@
                 <button type="button" class="admin-btn ghost" id="cg-crossword-new">New</button>
               </div>
               <p class="admin-stats" id="cg-crossword-status" style="margin:0.5rem 0 0;"></p>
+            </div>
+            <div id="cg-tictactoe-wrap" class="admin-hidden">
+              <div class="tictactoe-grid" id="cg-tictactoe-grid"></div>
+              <p class="admin-stats" id="cg-tictactoe-status" style="margin:0.5rem 0 0;">X's turn</p>
+              <div class="tq-actions" style="margin-top:0.6rem;">
+                <button type="button" class="admin-btn ghost" id="cg-tictactoe-reset">Reset</button>
+              </div>
             </div>
             <div class="tq-actions">
               <button type="button" class="admin-btn" id="cg-save">Save &amp; next</button>
@@ -3712,9 +3747,9 @@
 
     })();
   </script>
-  <script src="/knock-jokes.js?v=37"></script>
-  <script src="/couple-games-data.js?v=37"></script>
-  <script src="/game-visuals.js?v=37"></script>
-  <script src="/admin-hub.js?v=37"></script>
+  <script src="/knock-jokes.js?v=38"></script>
+  <script src="/couple-games-data.js?v=38"></script>
+  <script src="/game-visuals.js?v=38"></script>
+  <script src="/admin-hub.js?v=38"></script>
 </body>
 </html>
