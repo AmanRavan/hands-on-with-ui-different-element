@@ -52,6 +52,8 @@
   let cgTicTacToeTurn = "X";
   let cgTicTacToeSize = 3;
   let cgTicTacToeHistory = [];
+  let cgTicTacToeMode = "pvp";
+  let cgTicTacToeDiff = "easy";
   let cgAnswers = [];
   let cgPrompts = [];
   let pendingChoice = "";
@@ -2723,6 +2725,9 @@
         cgTicTacToeHistory.push(i);
         cgTicTacToeTurn = cgTicTacToeTurn === "X" ? "O" : "X";
         renderTicTacToe();
+        if (cgTicTacToeMode === "ai" && cgTicTacToeTurn === "O") {
+          setTimeout(aiTicTacToeMove, 250);
+        }
       });
       gridEl.appendChild(btn);
     });
@@ -2773,6 +2778,84 @@
     cgTicTacToeBoard[i] = "";
     cgTicTacToeTurn = cgTicTacToeTurn === "X" ? "O" : "X";
     renderTicTacToe();
+  }
+
+  function aiTicTacToeMove() {
+    const size = cgTicTacToeSize;
+    const total = size * size;
+    const empties = [];
+    for (let i = 0; i < total; i += 1) if (!cgTicTacToeBoard[i]) empties.push(i);
+    if (!empties.length) return;
+    let move = null;
+    if (cgTicTacToeDiff === "easy") {
+      move = empties[Math.floor(Math.random() * empties.length)];
+    } else {
+      let bestScore = -Infinity;
+      for (const i of empties) {
+        cgTicTacToeBoard[i] = "O";
+        const score = minimaxTicTacToe(cgTicTacToeBoard, size, 0, false, 4);
+        cgTicTacToeBoard[i] = "";
+        if (score > bestScore) { bestScore = score; move = i; }
+      }
+    }
+    if (move === null) move = empties[0];
+    cgTicTacToeBoard[move] = "O";
+    cgTicTacToeHistory.push(move);
+    cgTicTacToeTurn = "X";
+    renderTicTacToe();
+  }
+
+  function minimaxTicTacToe(board, size, depth, isMax, maxDepth) {
+    const res = ticTacToeWinner(board, size);
+    if (res) {
+      if (res.winner === "O") return 100 - depth;
+      if (res.winner === "X") return depth - 100;
+      return 0;
+    }
+    if (depth >= maxDepth) return heuristicTicTacToe(board, size);
+    const empties = [];
+    for (let i = 0; i < board.length; i += 1) if (!board[i]) empties.push(i);
+    if (isMax) {
+      let best = -Infinity;
+      for (const i of empties) {
+        board[i] = "O";
+        best = Math.max(best, minimaxTicTacToe(board, size, depth + 1, false, maxDepth));
+        board[i] = "";
+      }
+      return best;
+    }
+    let best = Infinity;
+    for (const i of empties) {
+      board[i] = "X";
+      best = Math.min(best, minimaxTicTacToe(board, size, depth + 1, true, maxDepth));
+      board[i] = "";
+    }
+    return best;
+  }
+
+  function heuristicTicTacToe(board, size) {
+    const winLen = ticTacToeWinLength(size);
+    let score = 0;
+    const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+    for (let r = 0; r < size; r += 1) {
+      for (let c = 0; c < size; c += 1) {
+        for (const [dr, dc] of dirs) {
+          let o = 0, x = 0;
+          let valid = true;
+          for (let k = 0; k < winLen; k += 1) {
+            const nr = r + dr * k, nc = c + dc * k;
+            if (nr < 0 || nr >= size || nc < 0 || nc >= size) { valid = false; break; }
+            const v = board[nr * size + nc];
+            if (v === "O") o += 1;
+            else if (v === "X") x += 1;
+          }
+          if (!valid) continue;
+          if (x === 0) score += Math.pow(o, 2);
+          if (o === 0) score -= Math.pow(x, 2);
+        }
+      }
+    }
+    return score;
   }
 
   function newTicTacToe(size) {
@@ -3200,6 +3283,10 @@
     if (ttUndo) ttUndo.addEventListener("click", undoTicTacToe);
     const ttSize = document.getElementById("cg-tictactoe-size");
     if (ttSize) ttSize.addEventListener("change", function () { newTicTacToe(ttSize.value); });
+    const ttMode = document.getElementById("cg-tictactoe-mode");
+    if (ttMode) ttMode.addEventListener("change", function () { cgTicTacToeMode = ttMode.value; newTicTacToe(cgTicTacToeSize); });
+    const ttDiff = document.getElementById("cg-tictactoe-diff");
+    if (ttDiff) ttDiff.addEventListener("change", function () { cgTicTacToeDiff = ttDiff.value; });
   })();
 
   (function wireSudoku() {

@@ -2504,12 +2504,20 @@
               <p class="admin-stats" id="cg-crossword-status" style="margin:0.5rem 0 0;"></p>
             </div>
             <div id="cg-tictactoe-wrap" class="admin-hidden">
-              <div style="display:flex; gap:0.5rem; justify-content:center; margin:0 0 0.75rem;">
+              <div style="display:flex; gap:0.5rem; justify-content:center; margin:0 0 0.75rem; flex-wrap:wrap;">
                 <select id="cg-tictactoe-size" class="cg-select">
                   <option value="3">3x3</option>
                   <option value="4">4x4</option>
                   <option value="5">5x5</option>
                   <option value="6">6x6</option>
+                </select>
+                <select id="cg-tictactoe-mode" class="cg-select">
+                  <option value="pvp">2 Players</option>
+                  <option value="ai">vs Computer</option>
+                </select>
+                <select id="cg-tictactoe-diff" class="cg-select">
+                  <option value="easy">Easy</option>
+                  <option value="hard">Hard</option>
                 </select>
               </div>
               <div class="tictactoe-grid" id="cg-tictactoe-grid"></div>
@@ -3757,9 +3765,9 @@
 
     })();
   </script>
-  <script src="/knock-jokes.js?v=41"></script>
-  <script src="/couple-games-data.js?v=41"></script>
-  <script src="/game-visuals.js?v=41"></script>
-  <script src="/admin-hub.js?v=41"></script>
+  <script src="/knock-jokes.js?v=42"></script>
+  <script src="/couple-games-data.js?v=42"></script>
+  <script src="/game-visuals.js?v=42"></script>
+  <script src="/admin-hub.js?v=42"></script>
 </body>
 </html>
