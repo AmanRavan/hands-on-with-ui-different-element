@@ -51,6 +51,7 @@
   let cgTicTacToeBoard = Array(9).fill("");
   let cgTicTacToeTurn = "X";
   let cgTicTacToeSize = 3;
+  let cgTicTacToeHistory = [];
   let cgAnswers = [];
   let cgPrompts = [];
   let pendingChoice = "";
@@ -2719,6 +2720,7 @@
         const res = ticTacToeWinner(cgTicTacToeBoard, size);
         if (val || (res && res.winner)) return;
         cgTicTacToeBoard[i] = cgTicTacToeTurn;
+        cgTicTacToeHistory.push(i);
         cgTicTacToeTurn = cgTicTacToeTurn === "X" ? "O" : "X";
         renderTicTacToe();
       });
@@ -2757,11 +2759,20 @@
       gridEl.appendChild(svg);
     }
     const status = document.getElementById("cg-tictactoe-status");
+    const winLen = ticTacToeWinLength(size);
     if (status) {
-      if (!res) status.textContent = cgTicTacToeTurn + "'s turn";
-      else if (res.winner === "draw") status.textContent = "Draw!";
-      else status.textContent = res.winner + " wins!";
+      if (!res) status.textContent = "Rule: get " + winLen + " in a row. " + cgTicTacToeTurn + "'s turn";
+      else if (res.winner === "draw") status.textContent = "Rule: get " + winLen + " in a row. Draw!";
+      else status.textContent = "Rule: get " + winLen + " in a row. " + res.winner + " wins!";
     }
+  }
+
+  function undoTicTacToe() {
+    if (!cgTicTacToeHistory.length) return;
+    const i = cgTicTacToeHistory.pop();
+    cgTicTacToeBoard[i] = "";
+    cgTicTacToeTurn = cgTicTacToeTurn === "X" ? "O" : "X";
+    renderTicTacToe();
   }
 
   function newTicTacToe(size) {
@@ -2769,6 +2780,7 @@
     const total = cgTicTacToeSize * cgTicTacToeSize;
     cgTicTacToeBoard = Array(total).fill("");
     cgTicTacToeTurn = "X";
+    cgTicTacToeHistory = [];
     renderTicTacToe();
   }
 
@@ -3184,6 +3196,8 @@
     if (modeSel) modeSel.addEventListener("change", newCrosswordPuzzle);
     const ttReset = document.getElementById("cg-tictactoe-reset");
     if (ttReset) ttReset.addEventListener("click", newTicTacToe);
+    const ttUndo = document.getElementById("cg-tictactoe-undo");
+    if (ttUndo) ttUndo.addEventListener("click", undoTicTacToe);
     const ttSize = document.getElementById("cg-tictactoe-size");
     if (ttSize) ttSize.addEventListener("change", function () { newTicTacToe(ttSize.value); });
   })();
